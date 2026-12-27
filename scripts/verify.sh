@@ -84,6 +84,9 @@ run_check "Claim-discipline & secrets sweep + unit tests" \
 run_check "Port 1 — Court sign-off check & public claim-lock wording tests" \
   bash -c 'node tests/court-signoff-1.test.js && node tests/public-claim-lock-1.test.js'
 
+run_check "Foundation — Node test runner with quarantine (every tests/*.test.js, tests/QUARANTINE.md)" \
+  node tests/run-node-tests.js
+
 echo "========================================================================"
 echo "  VERIFICATION SUMMARY"
 echo "========================================================================"
