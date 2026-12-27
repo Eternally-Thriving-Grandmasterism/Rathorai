@@ -81,6 +81,9 @@ run_check "Wave D — Dogfood self-governance loop (rathor dogfood + unified CLI
 run_check "Claim-discipline & secrets sweep + unit tests" \
   bash -c 'node scripts/claim-and-secrets-sweep.js && node tests/claim-and-secrets-sweep-1.test.js'
 
+run_check "Port 1 — Court sign-off check & public claim-lock wording tests" \
+  bash -c 'node tests/court-signoff-1.test.js && node tests/public-claim-lock-1.test.js'
+
 echo "========================================================================"
 echo "  VERIFICATION SUMMARY"
 echo "========================================================================"

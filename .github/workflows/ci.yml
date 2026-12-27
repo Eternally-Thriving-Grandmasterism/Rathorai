@@ -81,6 +81,11 @@ jobs:
       - name: Claim-discipline & secrets sweep unit tests
         run: node tests/claim-and-secrets-sweep-1.test.js
 
+      - name: Port 1 — court sign-off check & public claim-lock wording tests
+        run: |
+          node tests/court-signoff-1.test.js
+          node tests/public-claim-lock-1.test.js
+
   workers-api-sandbox:
     name: Sandbox API Worker (vitest)
     runs-on: ubuntu-latest
