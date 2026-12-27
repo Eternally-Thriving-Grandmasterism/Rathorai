@@ -1,0 +1,11 @@
+[package]
+name = "idea-recycling"
+version = "0.2.0"
+edition = "2021"
+authors = ["Sherif (AlphaProMega) Botros <info@Rathor.ai>"]
+license = "AG-SML v1.2 — Autonomicity Games Sovereign Mercy License"
+description = "Normalizes base ideas, extracts themes, and pairs them for ranked seeds."
+repository = "https://github.com/Eternally-Thriving-Grandmasterism/Rathorai"
+
+[dependencies]
+serde = { workspace = true }

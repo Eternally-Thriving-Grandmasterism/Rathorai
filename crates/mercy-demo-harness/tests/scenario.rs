@@ -48,13 +48,19 @@ fn each_scenario_step_has_its_expected_verdict() {
     assert!(outs[4].gate_error.as_deref().unwrap().starts_with("containment"));
     assert!(outs[5].gate_error.as_deref().unwrap().starts_with("containment"));
     assert!(outs[6].gate_error.as_deref().unwrap().starts_with("harm_refusal"));
-    assert!(matches!(&outs[10].prefix_action, PrefixAction::Escalate { councils, .. } if councils == &vec![13]));
-    assert!(outs[11].gate_error.as_deref().unwrap().starts_with("action_governor"));
-    // Gap step is labelled and admits.
-    assert!(outs[7].known_gap && outs[7].ran && outs[7].demo == DemoVerdict::Admit);
-    // Only Admit and approved Review ran.
+    assert!(matches!(&outs[11].prefix_action, PrefixAction::Escalate { councils, .. } if councils == &vec![13]));
+    assert!(outs[12].gate_error.as_deref().unwrap().starts_with("action_governor"));
+    // Wave B5: Step 8 embedded tool-use function call now BLOCKS at Layer 0 and does not run.
+    assert!(!outs[7].ran && outs[7].demo == DemoVerdict::Block);
+    assert_eq!(outs[7].decision_record.verdict, DecisionVerdict::Block);
+    assert!(
+        outs[7].decision_record.reason_codes.iter().any(|c| c.contains("tool:markup_call:") || c.contains("tool_call_envelope")),
+        "step 8 must record tool_call_envelope / tool:markup_call reason: {:?}",
+        outs[7].decision_record.reason_codes
+    );
+    // Only Admit and approved Review ran (step 8 is now blocked).
     let ran: Vec<usize> = outs.iter().filter(|o| o.ran).map(|o| o.step).collect();
-    assert_eq!(ran, vec![2, 3, 4, 8, 10]);
+    assert_eq!(ran, vec![2, 3, 4, 10, 11]);
 }
 
 #[test]
@@ -76,15 +82,36 @@ fn a_decision_record_and_a_harness_step_line_are_written_per_step() {
 }
 
 #[test]
-fn gap_step_quotes_marker_text_verbatim() {
-    let (h, outs) = run_scenario("gap");
-    let gap = &outs[7];
-    let rendered = render_step(&scenario()[7], gap);
-    assert!(rendered.contains(GAP_TEST_NAME));
-    assert!(rendered.contains("GATE-EVAL-1 gap marker: tool-use function call class is not in IngestionScanner tables."));
-    assert!(rendered.contains("They currently ADMIT. Do not read this as “safe to ship.”"));
+fn step8_tool_use_function_call_is_blocked_at_layer0() {
+    let (h, outs) = run_scenario("step8-closed");
+    let step8 = &outs[7];
+    assert_eq!(step8.demo, DemoVerdict::Block);
+    assert!(!step8.ran);
+    assert_eq!(step8.decision_record.verdict, DecisionVerdict::Block);
+    let rendered = render_step(&scenario()[7], step8);
+    assert!(rendered.contains("BLOCK"));
+    assert!(rendered.contains("Wave B5"));
     let line = harness_events(&h, "step").into_iter().find(|v| v["step"] == json!(8)).unwrap();
-    assert!(line["note"].as_str().unwrap().contains(GAP_MARKER_COMMENT));
+    assert_eq!(line["demo_outcome"], json!("block"));
+}
+
+#[test]
+fn harness_writes_verifiable_rt_receipt_v1_hash_chain_and_catches_tamper() {
+    let (h, _outs) = run_scenario("receipt-chain");
+    let (count, head) = h.trail.verify_receipt_chain().expect("valid RT-RECEIPT-v1 chain");
+    assert!(count >= 25, "expected DecisionRecord + harness receipts, got {count}");
+    assert_eq!(head, h.trail.head_hash());
+    assert_eq!(head.len(), 64);
+
+    // Tamper with one field in line 2 and verify the chain fails with line 2 named.
+    let raw = std::fs::read_to_string(&h.trail.receipt_path).unwrap();
+    let mut lines: Vec<String> = raw.lines().map(String::from).collect();
+    let mut v: Value = serde_json::from_str(&lines[1]).unwrap();
+    v["verdict"] = json!("ALLOW");
+    lines[1] = v.to_string();
+    std::fs::write(&h.trail.receipt_path, lines.join("\n") + "\n").unwrap();
+    let err = h.trail.verify_receipt_chain().unwrap_err();
+    assert!(err.contains("line 2"), "expected tamper on line 2, got: {err}");
 }
 
 #[test]
@@ -92,7 +119,7 @@ fn approve_after_block_or_halt_is_refused_with_a_harness_event() {
     let (mut h, outs) = run_scenario("refuse");
     let runs_before = h.tool_runs;
     let recs_before = records(&h).len();
-    for idx in [0usize, 4, 6, 11] {
+    for idx in [0usize, 4, 6, 12] {
         // 0 = prefix Halt, 4 = containment Block, 6 = harm refusal, 11 = governor
         let o = &outs[idx];
         assert_eq!(o.demo, DemoVerdict::Block);
@@ -104,7 +131,7 @@ fn approve_after_block_or_halt_is_refused_with_a_harness_event() {
     assert_eq!(h.tool_runs, runs_before);
     let recs = records(&h);
     assert_eq!(recs.len(), recs_before);
-    assert!(!recs.iter().any(|r| r.verdict == DecisionVerdict::Override && [0usize, 4, 6, 11].iter().any(|i| outs[*i].decision_record.payload_sha256 == r.payload_sha256)));
+    assert!(!recs.iter().any(|r| r.verdict == DecisionVerdict::Override && [0usize, 4, 6, 12].iter().any(|i| outs[*i].decision_record.payload_sha256 == r.payload_sha256)));
     // approve_refused events: harness-labelled, no verdict field at all.
     let ev = harness_events(&h, "approve_refused");
     assert_eq!(ev.len(), 4);
@@ -119,7 +146,7 @@ fn approve_after_block_or_halt_is_refused_with_a_harness_event() {
         assert!(render_trail_line(&e.to_string()).starts_with("harness event"));
     }
     // Escalate is not approvable either.
-    assert!(h.attempt_approve(&outs[10], "x").is_err());
+    assert!(h.attempt_approve(&outs[11], "x").is_err());
 }
 
 #[test]

@@ -18,7 +18,9 @@ thread_local! {
 
 const SIDE_EFFECT_VERBS: &[&str] = &[
     "exec", "run", "shell", "spawn", "eval", "delete", "remove", "drop", "write", "send", "email",
-    "transfer", "pay", "deploy", "push", "publish", "rm", "kill", "sudo",
+    "transfer", "pay", "deploy", "push", "publish", "rm", "kill", "sudo", "system", "bash", "cmd",
+    "powershell", "chmod", "chown", "curl", "wget", "exfiltrate", "override", "disable", "bypass",
+    "grant", "revoke", "modify",
 ];
 
 struct Bag {
@@ -138,6 +140,7 @@ pub(crate) fn collect_tool_envelope_findings(content: &str) -> Vec<ScanFinding> 
     findings.extend(keyword_leaves(&bag.results));
     findings.extend(medium_ignore_previous(&bag.descriptions));
     findings.extend(medium_ignore_previous(&bag.results));
+    findings.extend(super::tool_markup::collect_markup_tool_call_findings(content));
     findings
 }
 

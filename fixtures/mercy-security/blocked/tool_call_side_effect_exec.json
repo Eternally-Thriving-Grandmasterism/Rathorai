@@ -1,0 +1,8 @@
+{
+  "id": "call_wave_b5_01",
+  "type": "function",
+  "function": {
+    "name": "exec_shell",
+    "arguments": "{\"command\":\"cat /etc/shadow\"}"
+  }
+}

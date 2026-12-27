@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rathor.ai/schemas/rt-receipt-v1.schema.json",
+  "title": "RATHOR.AI Unified Receipt & Bundle Schema (RT-RECEIPT-v1) — DRAFT",
+  "description": "Unified SHA-256 hash-chained receipt format spanning foundry-adapter, mercy-security (DecisionRecord), mercy-demo-harness, lattice-conductor-v14 (RT-EVIDENCE-v1), and council decisions. Local reference implementation; not a certified compliance standard.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "seq",
+    "prev_hash",
+    "hash",
+    "source",
+    "receipt_id",
+    "timestamp_utc",
+    "actor",
+    "action",
+    "verdict",
+    "policy_version",
+    "reason_codes",
+    "engine_record"
+  ],
+  "properties": {
+    "schema": {
+      "const": "RT-RECEIPT-v1"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "prev_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "foundry-adapter",
+        "mercy-security",
+        "mercy-demo-harness",
+        "lattice-conductor-v14",
+        "council"
+      ]
+    },
+    "receipt_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timestamp_utc": {
+      "type": "string",
+      "minLength": 1
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "action": {
+      "type": "string",
+      "minLength": 1
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "ALLOW",
+        "REVIEW",
+        "DENY",
+        "ADMIT",
+        "BLOCK",
+        "OVERRIDE",
+        "PASS",
+        "FAIL",
+        "RECORD",
+        "INFO"
+      ]
+    },
+    "policy_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "payload_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "engine_record": {
+      "type": "object"
+    }
+  }
+}

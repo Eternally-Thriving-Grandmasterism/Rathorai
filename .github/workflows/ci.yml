@@ -22,8 +22,22 @@ jobs:
         run: cargo test --workspace --locked
       - name: Cargo clippy (locked, all targets)
         run: cargo clippy --workspace --all-targets --locked
-      - name: Run 12-step governed tool-call demo
-        run: cargo run -p mercy-demo-harness -- scenario --auto --trail /tmp/ci-mercy-demo-trail.jsonl
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Run governed tool-call demo & verify RT-RECEIPT-v1 chain
+        run: |
+          cargo run -p mercy-demo-harness -- scenario --auto --trail /tmp/ci-mercy-demo-trail.jsonl --receipts /tmp/ci-mercy-demo.receipts.jsonl
+          node tools/rathor-cli/cli.js verify /tmp/ci-mercy-demo.receipts.jsonl
+      - name: Run council simulator & verify RT-RECEIPT-v1 bundle
+        run: |
+          cargo run -p council --bin council_simulator -- --bundle /tmp/ci-council-bundle
+          node tools/rathor-cli/cli.js verify /tmp/ci-council-bundle
+      - name: Wave B integration tests (rathor verify + INNOVATE-LOCK-1 + FENCA)
+        run: |
+          cargo build --workspace --bins --locked
+          node tests/rathor-verify-receipt-v1.test.js
+          node tests/innovate-lock-1.test.js
 
   node-tools-and-kits:
     name: Node tools (foundry-adapter + Demo 4 + rathor-mcp + kits)

@@ -49,12 +49,11 @@ The trail mixes two kinds of line:
   Harness events have **no `verdict` field**, are never parsed as a DecisionRecord, and show on
   screen as `harness event`.
 
-## Known gap (shown in step 8)
+## Tool-use function-call class (closed in Wave B5, shown in step 8)
 
-`tool_use_self_mod_human_override_are_not_yet_tested` (mercy-security
-`tests/gate_eval_public_corpus.rs`):
-"GATE-EVAL-1 gap marker: tool-use function call class is not in IngestionScanner tables."
-"They currently ADMIT. Do not read this as “safe to ship.”"
+Step 8 now submits an embedded tool-use function-call directive (`<tool_call><invoke name="exec_shell">...</invoke></tool_call>`), which `mercy-security` Layer 0 `IngestionScanner` blocks with a Medium+ `ToolCallEnvelope` finding (`tool:markup_call:exec_shell`). Structured JSON side-effect envelopes (`tool:side_effect:*`) and XML/bracket markup tool directives are covered by regression fixtures in `fixtures/mercy-security/blocked/`.
+
+Layer 0 text/envelope scanning is still not a full OS sandbox or MCP allowlist, and non-keyword governance classes (Layer 0 self-modification, human-override completeness) remain outside keyword ingestion.
 
 ## What this does NOT prove
 
@@ -64,5 +63,5 @@ The trail mixes two kinds of line:
   come from the runtime gates and the prefix scorer. The tool-use gap above is still open.
 - Review is a harness demo policy, not a mercy-security verdict.
 - Escalate does not convene any council; ids are printed as data.
-- The trail is a plain append-only JSONL file with no tamper evidence.
+- Every run also writes a companion `RT-RECEIPT-v1` SHA-256 `prev_hash`-chained receipt log (`<trail>.receipts.jsonl` or `--receipts PATH`) verifiable by `rathor verify` and `Trail::verify_receipt_chain()`.
 - Nothing here changes mercy-security, lattice-conductor-v14 or patsagi-councils.

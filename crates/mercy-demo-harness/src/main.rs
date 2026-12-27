@@ -17,14 +17,16 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     let cmd = args.get(1).map(String::as_str).unwrap_or("help");
     let trail = arg_after(&args, "--trail").unwrap_or_else(|| "mercy-demo-trail.jsonl".into());
+    let receipts = arg_after(&args, "--receipts");
     match cmd {
         "scenario" => {
             let mut h = Harness::new(&trail).expect("sandbox");
+            if let Some(rp) = &receipts { h.trail = Trail::with_receipt_path(&trail, rp); }
             let mut auto = scenario_auto_answers();
             let mut tty = TerminalAnswers;
             let answers: &mut dyn Answerer = if args.iter().any(|a| a == "--auto") { &mut auto } else { &mut tty };
             println!("mercy-demo-harness: sandboxed tool calls from a scripted agent (demo only)");
-            println!("trail: {trail}   profile: {DEMO_PROFILE_NAME}   sandbox: {}\n", h.sandbox.root.display());
+            println!("trail: {trail}   receipts: {}   profile: {DEMO_PROFILE_NAME}   sandbox: {}\n", h.trail.receipt_path.display(), h.sandbox.root.display());
             for (i, s) in scenario().iter().enumerate() {
                 let (_resp, o) = h.handle_rpc(&rpc_line(i + 1, s), answers);
                 if let Some(o) = o { println!("{}\n", render_step(s, &o)); }

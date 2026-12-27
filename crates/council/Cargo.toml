@@ -1,0 +1,18 @@
+[package]
+name = "council"
+version = "14.15.0"
+edition = "2021"
+authors = ["Sherif (AlphaProMega) Botros <info@Rathor.ai>", "Eternally-Thriving-Grandmasterism"]
+license = "AG-SML v1.2 — Autonomicity Games Sovereign Mercy License"
+description = "Deterministic council vote. A proposal can pass or fail. An admission block cannot be voted into an apply."
+repository = "https://github.com/Eternally-Thriving-Grandmasterism/Rathorai"
+keywords = ["rathorai", "patsagi", "council", "governance"]
+categories = ["simulation"]
+
+[[bin]]
+name = "council_simulator"
+path = "src/bin/council_simulator.rs"
+
+[dependencies]
+serde_json = { workspace = true }
+sha2 = "0.11"

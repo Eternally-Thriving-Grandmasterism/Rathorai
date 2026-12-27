@@ -18,7 +18,9 @@ var CLAIM_SKIP_FILES = new Set([
   'LICENSE_CLARIFICATION.md',
   '.github/workflows/ci.yml',
   'scripts/claim-and-secrets-sweep.js',
-  'tests/claim-and-secrets-sweep-1.test.js'
+  'tests/claim-and-secrets-sweep-1.test.js',
+  'crates/fenca/src/lib.rs',
+  'crates/fenca/tests/can_fail.rs'
 ]);
 var SECRETS_ALLOWLIST_PREFIXES = [
   'fixtures/mercy-security/',

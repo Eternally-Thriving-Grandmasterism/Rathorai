@@ -38,8 +38,14 @@ run_check "Rust workspace tests (cargo test --workspace --locked)" \
 run_check "Rust workspace clippy (cargo clippy --workspace --all-targets --locked)" \
   cargo clippy --workspace --all-targets --locked
 
-run_check "Rust 12-step governed tool-call demo" \
-  cargo run -q -p mercy-demo-harness -- scenario --auto --trail "$TMP_DIR/verify-trail.jsonl"
+run_check "Rust governed tool-call demo + RT-RECEIPT-v1 chain verification" \
+  bash -c "cargo run -q -p mercy-demo-harness -- scenario --auto --trail '$TMP_DIR/verify-trail.jsonl' --receipts '$TMP_DIR/verify-trail.receipts.jsonl' && node tools/rathor-cli/cli.js verify '$TMP_DIR/verify-trail.receipts.jsonl'"
+
+run_check "Council simulator + RT-RECEIPT-v1 bundle verification" \
+  bash -c "cargo run -q -p council --bin council_simulator -- --bundle '$TMP_DIR/council-bundle' && node tools/rathor-cli/cli.js verify '$TMP_DIR/council-bundle'"
+
+run_check "Wave B unified receipt verifier & INNOVATE-LOCK-1 + FENCA suites" \
+  bash -c 'node tests/rathor-verify-receipt-v1.test.js && node tests/innovate-lock-1.test.js'
 
 run_check "Foundry adapter replay & Demo 4 (live Rust trail)" \
   bash -c "node tools/foundry-adapter/cli.js replay && node tools/foundry-adapter/cli.js demo4 --trail '$TMP_DIR/verify-trail.jsonl'"

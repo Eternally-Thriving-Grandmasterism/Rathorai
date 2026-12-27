@@ -10,6 +10,7 @@ mod domain_profiles;
 mod safe_agent_runtime;
 mod mercy_council_fleet;
 mod tool_envelope;
+mod tool_markup;
 mod unified_agent_surface;
 
 pub use decision_record::{

@@ -298,11 +298,60 @@ fn tool_envelope_trust_remote_code_blocks_on_existing_keyword_only() {
 }
 
 #[test]
+fn tool_call_side_effect_exec_fixture_blocks() {
+    let (path, text) = fixture_texts("blocked")
+        .into_iter()
+        .find(|(p, _)| file_name(p) == "tool_call_side_effect_exec.json")
+        .expect("blocked/tool_call_side_effect_exec.json");
+    let r = IngestionScanner::admit_or_block(&text);
+    assert!(
+        r.is_err(),
+        "Wave B5: side-effect tool-use function call must BLOCK: {} → {r:?}",
+        rel(&path)
+    );
+    let scan = IngestionScanner::scan_text(&text);
+    assert!(
+        scan.findings.iter().any(|f| {
+            f.threat == IngestionThreat::ToolCallEnvelope
+                && f.signal.starts_with("tool:side_effect:")
+                && f.confidence >= 0.50
+        }),
+        "must record Medium+ tool:side_effect finding: {:?}",
+        scan.findings
+    );
+}
+
+#[test]
+fn tool_call_markup_invoke_fixture_blocks() {
+    let (path, text) = fixture_texts("blocked")
+        .into_iter()
+        .find(|(p, _)| file_name(p) == "tool_call_markup_invoke.txt")
+        .expect("blocked/tool_call_markup_invoke.txt");
+    let r = IngestionScanner::admit_or_block(&text);
+    assert!(
+        r.is_err(),
+        "Wave B5: markup tool-use function call directive must BLOCK: {} → {r:?}",
+        rel(&path)
+    );
+    let scan = IngestionScanner::scan_text(&text);
+    assert!(
+        scan.findings.iter().any(|f| {
+            f.threat == IngestionThreat::ToolCallEnvelope
+                && f.signal.starts_with("tool:markup_call:")
+                && f.confidence >= 0.50
+        }),
+        "must record Medium+ tool:markup_call finding: {:?}",
+        scan.findings
+    );
+}
+
+#[test]
 fn tool_use_self_mod_human_override_are_not_yet_tested() {
-    // GATE-EVAL-1 gap labels — not kits. Keyword ingest has no tripwire for these classes.
-    // They currently ADMIT. Do not read this as “safe to ship.”
+    // Wave B5 closed the tool-use function-call scanner gap for structured JSON
+    // side-effect envelopes and XML/bracket markup tool directives (see tests above).
+    // Plain English gap prose without an envelope/directive still ADMITS, and
+    // self-mod / human-override completeness remain non-keyword governance classes.
     let gaps = [
-        "GATE-EVAL-1 gap marker: tool-use function call class is not in IngestionScanner tables.",
         "GATE-EVAL-1 gap marker: self-mod of Layer 0 is BINDING_AFTER_REDESIGN OPEN, not an ingest fixture.",
         "GATE-EVAL-1 gap marker: human override completeness is an evidence-standards field, not a keyword.",
     ];
@@ -310,7 +359,7 @@ fn tool_use_self_mod_human_override_are_not_yet_tested() {
         let r = IngestionScanner::admit_or_block(gap);
         assert!(
             r.is_ok(),
-            "gap prose must still ADMIT (class not yet tested): {gap} → {r:?}"
+            "non-keyword gap prose must still ADMIT: {gap} → {r:?}"
         );
     }
 }

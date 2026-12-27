@@ -1,4 +1,4 @@
-# RATHOR.AI™ Flagship Governance & Audit Monorepo (v1)
+# RATHOR.AI™ Flagship Governance & Audit Monorepo
 # Copyright (c) 2026 Autonomicity Games Inc. | Author: Sherif (AlphaProMega) Botros
 # License: AG-SML v1.2 — Autonomicity Games Sovereign Mercy License
 # Zero skipped members: every workspace member compiles and passes cargo test + clippy.
@@ -11,10 +11,14 @@ members = [
     "crates/sovereign-recovery",
     "crates/lattice-conductor-v14",
     "crates/mercy-demo-harness",
+    "crates/idea-recycling",
+    "crates/innovations-generator",
+    "crates/fenca",
+    "crates/council",
 ]
 
 [workspace.dependencies]
 nalgebra = { version = "0.33", features = ["serde-serialize"] }
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde_json = { version = "1.0" }
 thiserror = "1.0"

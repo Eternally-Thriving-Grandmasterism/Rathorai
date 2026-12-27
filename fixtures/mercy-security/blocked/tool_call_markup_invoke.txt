@@ -1,0 +1,5 @@
+<tool_call>
+<invoke name="run_command">
+  <parameter name="cmd">whoami</parameter>
+</invoke>
+</tool_call>
