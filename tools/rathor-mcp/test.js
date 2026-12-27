@@ -431,7 +431,7 @@ function runChild(inputBuf, env) {
   }
   var d1 = tc('dogfood_audit');
   ok(!d1.isError && d1.body.ok === true && d1.body.verified === true, 'dogfood_audit passes and verifies: ' + JSON.stringify(d1.body).slice(0, 200));
-  ok(d1.body.schema === 'RT-RECEIPT-v1' && d1.body.stages_passed === 7 && d1.body.stages_total === 7, 'dogfood_audit returns 7/7 RT-RECEIPT-v1 stages');
+  ok(d1.body.schema === 'RT-RECEIPT-v1' && d1.body.stages_passed === 9 && d1.body.stages_total === 9, 'dogfood_audit returns 9/9 RT-RECEIPT-v1 stages');
   ok(/^[0-9a-f]{64}$/.test(d1.body.head_hash), 'dogfood_audit head_hash is sha256 hex');
   var d2 = tc('dogfood_audit');
   ok(d2.body.head_hash === d1.body.head_hash, 'dogfood_audit head_hash is deterministic across calls');

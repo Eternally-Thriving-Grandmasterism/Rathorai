@@ -31,5 +31,24 @@
       "elapsed_ms": 74.59,
       "ops_per_sec": 6702.9
     }
+  },
+  "tolerances": {
+    "determinism_required": true,
+    "default_max_regression_pct": 75,
+    "metrics": {
+      "foundry_adapter_evaluate": {
+        "max_regression_pct": 75,
+        "determinism_required": true
+      },
+      "rt_receipt_v1_verify_10": {
+        "max_regression_pct": 75,
+        "determinism_required": true
+      },
+      "mercy_security_scan_rust": {
+        "max_regression_pct": 85,
+        "determinism_required": true
+      }
+    },
+    "note": "DRAFT Wave F (F3): generous per-metric hardware tolerances so different runners do not false-fail; determinism head_hash match is always strict. CLI --max-regression-pct overrides every metric."
   }
 }

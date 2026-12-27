@@ -24,7 +24,7 @@ Both kits launch the same stdio MCP server:
 node tools/rathor-mcp/server.js
 ```
 
-The client starts that process and talks to it over local standard input and output (newline-delimited JSON-RPC 2.0). There is no network port, no network call and no npm install. The server exposes four tools:
+The client starts that process and talks to it over local standard input and output (newline-delimited JSON-RPC 2.0). There is no network port, no network call and no npm install. The server exposes nine tools:
 
 | Tool | Use |
 | --- | --- |
@@ -32,6 +32,11 @@ The client starts that process and talks to it over local standard input and out
 | `rathor_evaluate_action` | Evaluate one structured action against a built-in policy pack (`ALLOW`, `REVIEW` or `DENY`). |
 | `rathor_verify_audit_bundle` | Verify a local audit bundle directory, optionally checking a customer-held Ed25519 signature. |
 | `rathor_replay_demo` | Run the built-in deterministic sample replay and return its `head_hash`. |
+| `export_bundle` | Export a verified audit bundle to a directory confined to `RATHOR_MCP_ALLOW_ROOT`. |
+| `council_review` | Run the deterministic local council admission review on a proposal and return the vote record. |
+| `innovate_lock` | Run the deterministic INNOVATE-LOCK-1 packet generator and gates on a base-ideas file. |
+| `dogfood_audit` | Run the deterministic offline self-audit (RATHORAI-DOGFOOD-1) and return the verified RT-RECEIPT-v1 summary. |
+| `sbom_audit` | Run the offline CycloneDX 1.5 SBOM and lockfile audit and return its summary. |
 
 The server is read-only on your files: it does not modify policy packs, audit bundles or keys. One temporary exception: `rathor_replay_demo` creates and deletes a temporary bundle directory in the operating system's temp folder while it runs.
 

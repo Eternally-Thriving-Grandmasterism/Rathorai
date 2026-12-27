@@ -123,6 +123,13 @@ NOTICE_FILES.forEach(function (rel) {
   check(rel + ' recommends require_signature: true', text.indexOf('require_signature: true') !== -1);
 })();
 
+/* 3b. Wave F (F4): every kit README and the MCP README document all 9 tools and never claim four tools */
+NOTICE_FILES.concat(['tools/rathor-mcp/README.md']).forEach(function (rel) {
+  var text = fs.existsSync(path.join(ROOT, rel)) ? read(rel) : '';
+  check(rel + ' does not claim four tools', !/\bfour tools\b|\bthe four tools\b|\b4 tools\b|\bshows four\b/i.test(text));
+  TOOLS.forEach(function (t) { check(rel + ' documents ' + t, text.indexOf(t) !== -1); });
+});
+
 /* 4. End-to-end stdio smoke test from each project-level template */
 function smoke(rel) {
   return new Promise(function (resolve) {

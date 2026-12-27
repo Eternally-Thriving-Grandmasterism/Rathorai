@@ -1,0 +1,145 @@
+{
+  "schema": "INNOVATE-LOCK-1",
+  "project": "rathorai-wave-f-dogfood",
+  "base_idea_count": 9,
+  "seeds": [
+    {
+      "rank": 1,
+      "title": "audit: Record the dogfood stage count in docs/integr... × Update drop-in kit README tool counts, which ...",
+      "summary": "Seed from 2 base ideas: Record the dogfood stage count in docs/integrations/DOGFOOD-SELF-AUDIT.md and assert kit and MCP ... | Update drop-in kit README tool counts, which still describe four MCP tools, to list all nine tool.... Shared themes: audit, counts, dogfood, readme, tools.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "docs/integrations/DOGFOOD-SELF-AUDIT.md",
+        "kits/README.md",
+        "kits/cursor/README.md",
+        "tests/rathor-dropin-kits-1.test.js",
+        "tools/rathor-mcp/README.md",
+        "tools/rathor-mcp/server.js"
+      ],
+      "kill_test": "Falsify \"Record the dogfood stage count in docs/integrations/DOGFOOD-SELF-AUDIT.md and...\" and \"Update drop-in kit README tool counts, which still describe four MCP tools, t...\". Look first in \"docs/integrations/DOGFOOD-SELF-AUDIT.md\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 2,
+      "title": "crate: Record third-party dependency license metadat... × Resolve unknown third-party cargo licenses of...",
+      "summary": "Seed from 2 base ideas: Record third-party dependency license metadata in the offline SBOM by reading cached crate manife... | Resolve unknown third-party cargo licenses offline from vendored license metadata or cargo metada.... Shared themes: crate, license, metadata, offline, party.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "Cargo.lock",
+        "deny.toml",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Record third-party dependency license metadata in the offline SBOM by reading...\" and \"Resolve unknown third-party cargo licenses offline from vendored license meta...\". Look first in \"Cargo.lock\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 3,
+      "title": "baseline: Add the keyring fuzz suite and bench baseline... × Refresh tools/bench/baseline.json on a pinned...",
+      "summary": "Seed from 2 base ideas: Add the keyring fuzz suite and bench baseline regression check as stages of the make dogfood self... | Refresh tools/bench/baseline.json on a pinned CI runner profile and store per-metric tolerance so.... Shared themes: baseline, bench, regression.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tools/bench/baseline.json",
+        "tools/bench/run-bench.js",
+        "tools/dogfood/lib.js",
+        "tools/fuzz/run-fuzz.js"
+      ],
+      "kill_test": "Falsify \"Add the keyring fuzz suite and bench baseline regression check as stages of t...\" and \"Refresh tools/bench/baseline.json on a pinned CI runner profile and store per...\". Look first in \"tools/bench/baseline.json\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    }
+  ],
+  "claim_tier_gate": {
+    "passed": true,
+    "failures": []
+  },
+  "fenca_audit": {
+    "passed": true,
+    "exit_code": 0,
+    "seed_reports": [
+      {
+        "rank": 1,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 2,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 3,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      }
+    ]
+  },
+  "screen_name": {
+    "executed": false,
+    "passed": true,
+    "exit_code": 0,
+    "names": [],
+    "cast": [],
+    "output": "No new candidate names supplied."
+  },
+  "kill_test_log": [
+    {
+      "rank": 1,
+      "title": "audit: Record the dogfood stage count in docs/integr... × Update drop-in kit README tool counts, which ...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Record the dogfood stage count in docs/integrations/DOGFOOD-SELF-AUDIT.md and...\" and \"Update drop-in kit README tool counts, which still describe four MCP tools, t...\". Look first in \"docs/integrations/DOGFOOD-SELF-AUDIT.md\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 2,
+      "title": "crate: Record third-party dependency license metadat... × Resolve unknown third-party cargo licenses of...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Record third-party dependency license metadata in the offline SBOM by reading...\" and \"Resolve unknown third-party cargo licenses offline from vendored license meta...\". Look first in \"Cargo.lock\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 3,
+      "title": "baseline: Add the keyring fuzz suite and bench baseline... × Refresh tools/bench/baseline.json on a pinned...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add the keyring fuzz suite and bench baseline regression check as stages of t...\" and \"Refresh tools/bench/baseline.json on a pinned CI runner profile and store per...\". Look first in \"tools/bench/baseline.json\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    }
+  ],
+  "mercy_check": {
+    "required": true,
+    "status": "PASS",
+    "reviewer": null,
+    "note": "Confirm zero cruelty, zero overclaim, and clean attribution before production."
+  },
+  "recycler_summary": {
+    "carried_forward_count": 9
+  },
+  "passed": true,
+  "failures": [],
+  "packet_sha256": "36519ebf6e673637646d64f2ecfef3a5b2221ecb37249ce75233a5480e909e99"
+}

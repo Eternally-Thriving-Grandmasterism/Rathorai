@@ -60,6 +60,7 @@ function parseNpmLock(jsonText, lockRelPath) {
       integrity: typeof meta.integrity === 'string' ? meta.integrity : null,
       dev: Boolean(meta.dev),
       lockfile: lockRelPath,
+      license: normalizeNpmLicense(meta.license),
     });
   }
   return pkgs;
@@ -174,6 +175,168 @@ function readCrateLicense(tomlText) {
     if (lf) return { license: null, license_file: lf[1] };
   }
   return { license: null, license_file: null };
+}
+
+
+const os = require('os');
+
+/** npm package-lock "license" may be a string, an object {type}, or an array of those. */
+function normalizeNpmLicense(lic) {
+  if (typeof lic === 'string') return lic.trim() || null;
+  if (Array.isArray(lic)) {
+    const parts = lic.map(normalizeNpmLicense).filter(Boolean);
+    return parts.length ? parts.join(' OR ') : null;
+  }
+  if (lic && typeof lic === 'object' && typeof lic.type === 'string') return lic.type.trim() || null;
+  return null;
+}
+
+/** Local Cargo registry source roots: $CARGO_HOME/registry/src/<index-hash>/ (default ~/.cargo). */
+function cargoRegistrySrcRoots(cargoHome) {
+  const home = cargoHome || process.env.CARGO_HOME || path.join(os.homedir(), '.cargo');
+  const src = path.join(home, 'registry', 'src');
+  if (!fs.existsSync(src)) return [];
+  try {
+    return fs.readdirSync(src).sort().map((d) => path.join(src, d)).filter((d) => {
+      try { return fs.statSync(d).isDirectory(); } catch (e) { return false; }
+    });
+  } catch (e) {
+    return [];
+  }
+}
+
+function readCachedCrateLicense(roots, name, version) {
+  for (const root of roots) {
+    const manifest = path.join(root, name + '-' + version, 'Cargo.toml');
+    if (!fs.existsSync(manifest)) continue;
+    let text;
+    try { text = fs.readFileSync(manifest, 'utf8'); } catch (e) { continue; }
+    const info = readCrateLicense(text);
+    if (info.license && info.license.trim()) return { license: info.license.trim(), source: 'cargo-registry-cache' };
+    if (info.license_file) return { license: null, source: 'cargo-registry-cache', license_file: info.license_file };
+    return { license: null, source: 'cargo-registry-cache' };
+  }
+  return null;
+}
+
+/**
+ * Evaluate an SPDX license expression against deny.toml allow/deny lists.
+ * OR: satisfied when any alternative is allowed; AND: satisfied when every operand is allowed.
+ * Denied: an AND operand that is denied, or an OR group whose alternatives are all denied.
+ */
+function evaluateSpdx(expr, allow, deny) {
+  const tokens = String(expr).replace(/\(/g, ' ( ').replace(/\)/g, ' ) ').replace(/\//g, ' OR ').trim().split(/\s+/).filter(Boolean);
+  let i = 0;
+  function parseOr() {
+    let node = parseAnd();
+    while (i < tokens.length && /^OR$/i.test(tokens[i])) { i++; const r = parseAnd(); node = { op: 'OR', l: node, r }; }
+    return node;
+  }
+  function parseAnd() {
+    let node = parseAtom();
+    while (i < tokens.length && /^AND$/i.test(tokens[i])) { i++; const r = parseAtom(); node = { op: 'AND', l: node, r }; }
+    return node;
+  }
+  function parseAtom() {
+    if (tokens[i] === '(') {
+      i++;
+      const n = parseOr();
+      if (tokens[i] === ')') i++;
+      return n;
+    }
+    let t = tokens[i++] || '';
+    // "Apache-2.0 WITH LLVM-exception" is a single license id in deny.toml.
+    if (i + 2 < tokens.length + 1 && i < tokens.length && /^WITH$/i.test(tokens[i]) && i + 1 < tokens.length) {
+      t = t + ' WITH ' + tokens[i + 1];
+      i += 2;
+    }
+    return { id: t };
+  }
+  const tree = parseOr();
+  const norm = (x) => String(x).toLowerCase();
+  const allowN = new Set(Array.from(allow).map(norm));
+  const denyN = new Set(Array.from(deny).map(norm));
+  function allowed(n) {
+    if (n.id !== undefined) return allowN.has(norm(n.id)) || n.id.startsWith(FIRST_PARTY_LICENSE_PREFIX);
+    if (n.op === 'OR') return allowed(n.l) || allowed(n.r);
+    return allowed(n.l) && allowed(n.r);
+  }
+  function denied(n) {
+    if (n.id !== undefined) return denyN.has(norm(n.id));
+    if (n.op === 'OR') return denied(n.l) && denied(n.r);
+    return denied(n.l) || denied(n.r);
+  }
+  return { allowed: allowed(tree), denied: denied(tree) };
+}
+
+/**
+ * Wave F (F2): third-party dependency license coverage.
+ * Cargo deps: license read from cached registry manifests when present locally, else "unknown".
+ * npm deps: license read from package-lock.json "license" fields when present, else "unknown".
+ * Unknown never fails (cold/offline CI may have no registry cache); explicitly denied licenses fail.
+ */
+function auditThirdPartyLicenses(components, repoRoot, options) {
+  const opts = options || {};
+  const denyPath = path.join(repoRoot, 'deny.toml');
+  const policy = fs.existsSync(denyPath) ? parseDenyTomlLicenses(fs.readFileSync(denyPath, 'utf8')) : { allow: [], deny: [], exceptions: [] };
+  const allow = new Set(policy.allow);
+  const deny = new Set(policy.deny);
+  const roots = cargoRegistrySrcRoots(opts.cargoHome);
+  const errors = [];
+  const deps = [];
+  for (const comp of components) {
+    const eco = (comp.properties.find((p) => p.name === 'rathor:ecosystem') || {}).value;
+    const isWs = comp.properties.some((p) => p.name === 'rathor:workspace_member' && p.value === 'true');
+    if (eco === 'cargo' && isWs) continue;
+    let license = null;
+    let source = 'unknown';
+    if (eco === 'cargo') {
+      const cached = readCachedCrateLicense(roots, comp.name, comp.version);
+      if (cached) {
+        source = cached.license ? cached.source : (cached.license_file ? 'license_file_only' : 'no_license_field');
+        license = cached.license;
+      } else {
+        source = 'not_in_local_cache';
+      }
+    } else if (eco === 'npm') {
+      license = comp._npm_license || null;
+      source = license ? 'package-lock' : 'no_license_field';
+    }
+    let status;
+    if (!license) {
+      status = 'unknown';
+    } else {
+      const ev = evaluateSpdx(license, allow, deny);
+      const exception = policy.exceptions.find((e) => e.crate && (e.crate === comp.name || e.crate.split('@')[0] === comp.name));
+      if (ev.denied) {
+        status = 'denied';
+        errors.push('denied third-party license: ' + eco + ' ' + comp.name + '@' + comp.version + ' declares "' + license + '" which is in deny.toml [licenses] deny');
+      } else if (ev.allowed) {
+        status = 'allowed';
+      } else if (exception && splitSpdx(license).every((t) => exception.allow.includes(t))) {
+        status = 'allowed_by_exception';
+      } else {
+        status = 'not_in_allow_list';
+      }
+    }
+    if (license) comp.licenses = /\s(OR|AND)\s|\//i.test(license) ? [{ expression: license }] : [{ license: { id: license } }];
+    comp.properties.push({ name: 'rathor:license_status', value: status });
+    comp.properties.push({ name: 'rathor:license_source', value: source });
+    deps.push({ ecosystem: eco, name: comp.name, version: comp.version, license, license_source: source, status });
+  }
+  const count = (st) => deps.filter((d) => d.status === st).length;
+  return {
+    checked: true,
+    ok: errors.length === 0,
+    errors,
+    cargo_registry_cache_found: roots.length > 0,
+    dependencies: deps,
+    dependency_count: deps.length,
+    allowed_count: count('allowed') + count('allowed_by_exception'),
+    denied_count: count('denied'),
+    not_in_allow_list_count: count('not_in_allow_list'),
+    unknown_count: count('unknown'),
+  };
 }
 
 const FIRST_PARTY_LICENSE_PREFIX = 'AG-SML';
@@ -344,6 +507,7 @@ function auditAndBuildSbom(repoRoot, options) {
           { name: 'rathor:lockfile', value: rel },
         ],
       };
+      if (p.license) comp._npm_license = p.license;
       if (p.integrity) {
         const [alg, val] = p.integrity.split('-');
         comp.hashes = [{ alg: alg.toUpperCase().replace('SHA', 'SHA-'), content: Buffer.from(val, 'base64').toString('hex') }];
@@ -368,6 +532,11 @@ function auditAndBuildSbom(repoRoot, options) {
       }
     }
   }
+
+  // Wave F (F2): third-party dependency license metadata + deny.toml cross-check.
+  const thirdPartyAudit = auditThirdPartyLicenses(components, repoRoot, { cargoHome: opts.cargoHome });
+  errors.push(...thirdPartyAudit.errors);
+  for (const comp of components) delete comp._npm_license;
 
   const sbom = {
     bomFormat: 'CycloneDX',
@@ -410,6 +579,7 @@ function auditAndBuildSbom(repoRoot, options) {
     npm_count: components.filter((c) => c.purl.startsWith('pkg:npm/')).length,
     npm_lockfiles_scanned: npmLockCount,
     license_audit: licenseAudit,
+    third_party_license_audit: thirdPartyAudit,
     sbomJson,
   };
 }
@@ -459,6 +629,18 @@ function main(argv) {
       ' missing=' + la.missing_count
     );
   }
+  const tp = res.third_party_license_audit;
+  if (tp && tp.checked) {
+    console.log(
+      'THIRD-PARTY LICENSE AUDIT ' + (tp.ok ? 'OK' : 'FAIL') +
+      ' | dependencies=' + tp.dependency_count +
+      ' allowed=' + tp.allowed_count +
+      ' denied=' + tp.denied_count +
+      ' not_in_allow_list=' + tp.not_in_allow_list_count +
+      ' unknown=' + tp.unknown_count +
+      ' cargo_registry_cache=' + (tp.cargo_registry_cache_found ? 'present' : 'absent')
+    );
+  }
   for (const w of res.warnings) console.log('SBOM WARNING: ' + w);
 }
 
@@ -466,4 +648,4 @@ if (require.main === module) {
   main(process.argv);
 }
 
-module.exports = { parseCargoLock, parseNpmLock, parseDenyTomlLicenses, parseWorkspaceMembers, auditWorkspaceLicenses, auditAndBuildSbom };
+module.exports = { parseCargoLock, parseNpmLock, parseDenyTomlLicenses, parseWorkspaceMembers, auditWorkspaceLicenses, auditThirdPartyLicenses, evaluateSpdx, cargoRegistrySrcRoots, auditAndBuildSbom };

@@ -249,6 +249,109 @@ function fuzzKeyringLifecycle() {
   }
 }
 
+
+// Wave F (F5): RT-PROVENANCE-MANIFEST-v1 differential fuzz corpus.
+// Drives tools/provenance/lib.js verifyReleaseManifest against malformed, expired,
+// revoked, broken-chain, and tampered-checksum manifests/signatures/keyrings.
+function fuzzProvenanceManifest() {
+  const prov = require('../provenance/lib');
+  const { canonical, sha256 } = rathorVerify;
+  const corpus = JSON.parse(fs.readFileSync(path.join(CORPUS_DIR, 'provenance-manifest-corpus.json'), 'utf8'));
+  const asOf = corpus.as_of_utc;
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rathor-fuzz-prov-'));
+  try {
+    const release = path.join(tmp, 'release');
+    fs.mkdirSync(release);
+    fs.writeFileSync(path.join(release, 'a.txt'), 'provenance-fuzz-a\n');
+    fs.writeFileSync(path.join(release, 'b.txt'), 'provenance-fuzz-b\n');
+    fs.writeFileSync(path.join(tmp, 'outside.txt'), 'provenance-fuzz-a\n');
+    const k1 = prov.generateEd25519Keypair({ key_id: 'pf-k1', status: 'rotated' });
+    const k2 = prov.generateEd25519Keypair({ key_id: 'pf-k2', status: 'active', rotated_from: 'pf-k1' });
+    const k3 = prov.generateEd25519Keypair({ key_id: 'pf-k3', status: 'active' });
+    const baseManifest = prov.buildReleaseManifest(release, { name: 'fuzz-release', version: '0.0.0-fuzz', created_utc: '2026-12-26T00:00:00Z' });
+    const baseSig = prov.signReleaseManifest(baseManifest, k2.private_key_pem, { key_id: 'pf-k2', rotated_from: 'pf-k1' });
+    const clone = (x) => JSON.parse(JSON.stringify(x));
+    const baseKeyring = () => clone(prov.buildKeyring([k1.keyring_entry, k2.keyring_entry]));
+    const resign = (m, key, meta) => {
+      const w = {};
+      for (const k of Object.keys(m)) if (k !== 'root_sha256') w[k] = m[k];
+      m.root_sha256 = sha256(canonical(w));
+      return prov.signReleaseManifest(m, (key || k2).private_key_pem, meta || { key_id: 'pf-k2', rotated_from: 'pf-k1' });
+    };
+
+    const control = prov.verifyReleaseManifest(baseManifest, baseSig, { baseDir: release, keyring: baseKeyring(), asOfUtc: asOf, requireSignature: true });
+    assert.strictEqual(control.ok, true, 'clean RT-PROVENANCE-MANIFEST-v1 control must verify: ' + JSON.stringify(control.errors));
+
+    let rejected = 0;
+    let panics = 0;
+    const categories = {};
+    for (const c of corpus.cases) {
+      let manifest = clone(baseManifest);
+      let sig = clone(baseSig);
+      let keyring = baseKeyring();
+      let baseDir = release;
+      let asOfUtc = asOf;
+      const diskA = path.join(release, 'a.txt');
+      fs.writeFileSync(diskA, 'provenance-fuzz-a\n');
+      switch (c.mutate) {
+        case 'manifest_null': manifest = null; break;
+        case 'manifest_array': manifest = []; break;
+        case 'manifest_wrong_schema': manifest.schema = 'RT-PROVENANCE-MANIFEST-v0'; break;
+        case 'files_not_array': manifest.files = {}; break;
+        case 'null_file_entry': manifest.files.push(null); manifest.file_count = manifest.files.length; sig = resign(manifest); break;
+        case 'string_file_entry': manifest.files.push('a.txt'); manifest.file_count = manifest.files.length; sig = resign(manifest); break;
+        case 'non_hex_sha': manifest.files[0].sha256 = 'zz'; sig = resign(manifest); break;
+        case 'duplicate_path': manifest.files.push(clone(manifest.files[0])); manifest.file_count = manifest.files.length; sig = resign(manifest); break;
+        case 'path_traversal': manifest.files[0].path = '../outside.txt'; sig = resign(manifest); break;
+        case 'absolute_path': manifest.files[0].path = diskA; sig = resign(manifest); break;
+        case 'sig_wrong_schema': sig.schema = 'RT-PROVENANCE-SIGNATURE-v0'; break;
+        case 'sig_missing_base64': delete sig.signature_base64; break;
+        case 'sig_truncated': sig.signature_base64 = sig.signature_base64.slice(0, 12); break;
+        case 'sig_stripped': sig = null; break;
+        case 'keyring_bad_schema': keyring = { schema: 'RT-KEYRING-v0', keys: [] }; break;
+        case 'keyring_null_entry': keyring.keys.push(null); break;
+        case 'invalid_expiry': keyring.keys[1].expires_at_utc = 'not-a-date'; break;
+        case 'bad_as_of': asOfUtc = 'nope'; break;
+        case 'tamper_manifest_checksum': manifest.files[0].sha256 = '0'.repeat(64); break;
+        case 'tamper_disk': fs.writeFileSync(diskA, 'tampered\n'); break;
+        case 'tamper_root': manifest.root_sha256 = 'f'.repeat(64); break;
+        case 'tamper_file_count': manifest.file_count = 99; break;
+        case 'sig_forged': { const b = Buffer.from(sig.signature_base64, 'base64'); b[0] ^= 0xff; sig.signature_base64 = b.toString('base64'); break; }
+        case 'sig_wrong_signer': sig = prov.signReleaseManifest(baseManifest, k3.private_key_pem, { key_id: 'pf-k2', rotated_from: 'pf-k1' }); break;
+        case 'expired': keyring.keys[1].expires_at_utc = '2026-11-30T23:59:59Z'; break;
+        case 'sig_expired': sig = prov.signReleaseManifest(baseManifest, k2.private_key_pem, { key_id: 'pf-k2', rotated_from: 'pf-k1', expires_at_utc: '2026-11-01T00:00:00Z' }); keyring = null; break;
+        case 'not_before': keyring.keys[1].not_before_utc = '2027-01-01T00:00:00Z'; break;
+        case 'revoked_status': keyring.keys[1].status = 'revoked'; break;
+        case 'revoked_at': keyring.keys[1].revoked_at_utc = '2026-11-01T00:00:00Z'; break;
+        case 'missing_predecessor': keyring.keys = keyring.keys.filter((e) => e.key_id !== 'pf-k1'); break;
+        case 'self_rotation': keyring.keys[1].rotated_from = 'pf-k2'; break;
+        case 'cycle': keyring.keys[0].rotated_from = 'pf-k2'; break;
+        case 'sig_rotated_mismatch': sig.rotated_from = 'pf-k3'; keyring.keys.push(clone(k3.keyring_entry)); break;
+        case 'unknown_key_id': keyring.keys[1].key_id = 'pf-k2-renamed'; break;
+        case 'fingerprint_mismatch': keyring.keys[1].public_key_pem = k3.public_key_pem; keyring.keys[1].public_key_sha256 = k3.public_key_sha256; break;
+        default: throw new Error('unknown provenance mutator ' + c.mutate);
+      }
+      const opts = { baseDir, asOfUtc, requireSignature: true };
+      if (keyring) opts.keyring = keyring;
+      let res;
+      try {
+        res = prov.verifyReleaseManifest(manifest, sig, opts);
+      } catch (e) {
+        panics += 1;
+        res = { ok: true, errors: ['uncaught exception: ' + e.message] };
+      }
+      assert.ok(res && res.ok === false, 'provenance verifier MUST reject fuzz case: ' + c.name + ' -> ' + JSON.stringify(res));
+      rejected += 1;
+      categories[c.category] = (categories[c.category] || 0) + 1;
+    }
+    fs.writeFileSync(path.join(release, 'a.txt'), 'provenance-fuzz-a\n');
+    assert.strictEqual(panics, 0, 'provenance manifest fuzz must produce zero panics');
+    return { cases: corpus.cases.length, rejected, panics, categories, control_ok: true };
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 function main() {
   console.log('=== fuzz-regression-1 (C4) ===');
   const p = fuzzPolicyParsing();
@@ -259,9 +362,11 @@ function main() {
   console.log('  PASS  MCP stdio framing corpus (' + m.cases + ' frames, ' + m.responses + ' JSON-RPC replies, recovered)');
   const kr = fuzzKeyringLifecycle();
   console.log('  PASS  RT-KEYRING-v1 differential fuzz corpus (' + kr.rejected + '/' + kr.cases + ' invalid keyrings/chains rejected, ' + kr.panics + ' panics, clean control verified)');
-  console.log('\n4 suites passed, 0 failed');
+  const pm = fuzzProvenanceManifest();
+  console.log('  PASS  RT-PROVENANCE-MANIFEST-v1 differential fuzz corpus (' + pm.rejected + '/' + pm.cases + ' invalid manifests/signatures/keyrings rejected, ' + pm.panics + ' panics, clean control verified)');
+  console.log('\n5 suites passed, 0 failed');
 }
 
 if (require.main === module) main();
 
-module.exports = { main, fuzzPolicyParsing, fuzzReceiptVerifierMutations, fuzzMcpStdioFraming, fuzzKeyringLifecycle };
+module.exports = { main, fuzzPolicyParsing, fuzzReceiptVerifierMutations, fuzzMcpStdioFraming, fuzzKeyringLifecycle, fuzzProvenanceManifest };

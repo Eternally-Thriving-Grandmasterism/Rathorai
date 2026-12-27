@@ -102,11 +102,45 @@ function signReleaseManifest(manifest, privateKeyPem, meta) {
   return sigDoc;
 }
 
-function verifyReleaseManifest(manifest, sigDoc, options) {
+
+/**
+ * Wave F (F5): structural validation of manifest file entries. Returns error strings.
+ * Rejects non-object entries, non-string/empty paths, absolute paths, parent-directory
+ * traversal segments (which could escape baseDir), malformed sha256 values, and duplicate paths.
+ */
+function validateManifestFiles(files) {
+  const errors = [];
+  const seen = new Set();
+  files.forEach((f, idx) => {
+    if (!f || typeof f !== 'object' || Array.isArray(f)) {
+      errors.push('manifest files[' + idx + '] must be an object');
+      return;
+    }
+    if (typeof f.path !== 'string' || f.path.length === 0) {
+      errors.push('manifest files[' + idx + '] path must be a non-empty string');
+    } else {
+      const norm = f.path.replace(/\\/g, '/');
+      if (path.isAbsolute(f.path) || /^[A-Za-z]:\//.test(norm) || norm.startsWith('/')) {
+        errors.push('manifest file path must be relative: ' + f.path);
+      }
+      if (norm.split('/').some((seg) => seg === '..')) {
+        errors.push('manifest file path escapes base directory: ' + f.path);
+      }
+      if (seen.has(norm)) errors.push('duplicate manifest file path: ' + f.path);
+      seen.add(norm);
+    }
+    if (typeof f.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(f.sha256)) {
+      errors.push('manifest files[' + idx + '] sha256 must be 64 lowercase hex characters');
+    }
+  });
+  return errors;
+}
+
+function verifyReleaseManifestInner(manifest, sigDoc, options) {
   const opts = options || {};
   const errors = [];
 
-  if (!manifest || manifest.schema !== PROVENANCE_MANIFEST_SCHEMA || !Array.isArray(manifest.files)) {
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest) || manifest.schema !== PROVENANCE_MANIFEST_SCHEMA || !Array.isArray(manifest.files)) {
     return { ok: false, errors: ['invalid manifest schema'] };
   }
   const withoutRoot = {};
@@ -120,13 +154,28 @@ function verifyReleaseManifest(manifest, sigDoc, options) {
   if (manifest.file_count !== manifest.files.length) {
     errors.push('manifest file_count mismatch');
   }
+  const fileErrors = validateManifestFiles(manifest.files);
+  errors.push(...fileErrors);
 
-  if (opts.baseDir) {
+  if (opts.baseDir && fileErrors.length === 0) {
     const absBase = path.resolve(opts.baseDir);
+    let realBase = absBase;
+    try { realBase = fs.realpathSync(absBase); } catch (e) { realBase = absBase; }
     for (const f of manifest.files) {
       const full = path.join(absBase, f.path);
       if (!fs.existsSync(full)) {
         errors.push('missing file: ' + f.path);
+        continue;
+      }
+      // Refuse symlinks that resolve outside baseDir.
+      try {
+        const real = fs.realpathSync(full);
+        if (real !== realBase && !real.startsWith(realBase + path.sep)) {
+          errors.push('manifest file resolves outside base directory: ' + f.path);
+          continue;
+        }
+      } catch (e) {
+        errors.push('unreadable file: ' + f.path);
         continue;
       }
       const actual = sha256File(full);
@@ -137,8 +186,10 @@ function verifyReleaseManifest(manifest, sigDoc, options) {
   }
 
   if (sigDoc) {
-    if (sigDoc.schema !== PROVENANCE_SIGNATURE_SCHEMA || sigDoc.algorithm !== 'Ed25519') {
+    if (typeof sigDoc !== 'object' || Array.isArray(sigDoc) || sigDoc.schema !== PROVENANCE_SIGNATURE_SCHEMA || sigDoc.algorithm !== 'Ed25519') {
       errors.push('invalid provenance signature schema');
+    } else if (typeof sigDoc.signature_base64 !== 'string' || sigDoc.signature_base64.length === 0) {
+      errors.push('provenance signature_base64 missing or not a string');
     } else {
       if (sigDoc.manifest_root_sha256 !== manifest.root_sha256) {
         errors.push('signature manifest_root_sha256 does not match manifest');
@@ -184,6 +235,23 @@ function verifyReleaseManifest(manifest, sigDoc, options) {
     file_count: manifest.files.length,
     errors,
   };
+}
+
+/**
+ * Fail-closed wrapper: malformed keyrings, invalid lifecycle dates, or unreadable
+ * key material return ok:false with an error instead of throwing (zero panics).
+ */
+function verifyReleaseManifest(manifest, sigDoc, options) {
+  try {
+    return verifyReleaseManifestInner(manifest, sigDoc, options);
+  } catch (e) {
+    return {
+      ok: false,
+      root_sha256: manifest && typeof manifest === 'object' ? manifest.root_sha256 : undefined,
+      file_count: manifest && Array.isArray(manifest.files) ? manifest.files.length : 0,
+      errors: ['provenance verification error: ' + (e && e.message ? e.message : String(e))],
+    };
+  }
 }
 
 module.exports = {

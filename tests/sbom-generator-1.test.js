@@ -153,5 +153,106 @@ test('accepts allowed SPDX licenses and flags disallowed or missing workspace li
   }
 });
 
+
+// Wave F (F2): third-party dependency license coverage from cached crate manifests + package-lock license fields.
+function makeThirdPartyFixture(opts) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rathor-sbom-3p-'));
+  const lock = ['version = 3', '[[package]]', 'name = "local-crate"', 'version = "0.1.0"'];
+  for (const [n, v] of [['dep-allowed', '1.0.0'], ['dep-or', '2.0.0'], ['dep-denied', '3.0.0'], ['dep-uncached', '4.0.0']]) {
+    lock.push('[[package]]', 'name = "' + n + '"', 'version = "' + v + '"', 'source = "registry+https://github.com/rust-lang/crates.io-index"', 'checksum = "' + 'a'.repeat(64) + '"');
+  }
+  fs.writeFileSync(path.join(tmp, 'Cargo.lock'), lock.join('\n') + '\n');
+  const cargoHome = path.join(tmp, 'cargo-home');
+  if (!opts.coldCache) {
+    const src = path.join(cargoHome, 'registry', 'src', 'index.crates.io-test');
+    const lics = { 'dep-allowed-1.0.0': 'MIT', 'dep-or-2.0.0': 'Unlicense OR MIT', 'dep-denied-3.0.0': opts.deniedLicense || 'GPL-3.0-only' };
+    for (const [dir, lic] of Object.entries(lics)) {
+      fs.mkdirSync(path.join(src, dir), { recursive: true });
+      fs.writeFileSync(path.join(src, dir, 'Cargo.toml'), '[package]\nname = "x"\nversion = "1"\nlicense = "' + lic + '"\n');
+    }
+  } else {
+    fs.mkdirSync(cargoHome, { recursive: true });
+  }
+  fs.writeFileSync(path.join(tmp, 'package-lock.json'), JSON.stringify({
+    lockfileVersion: 3,
+    packages: {
+      '': { name: 'root', version: '1.0.0' },
+      'node_modules/np-ok': { version: '1.0.0', resolved: 'https://registry.npmjs.org/np-ok/-/np-ok-1.0.0.tgz', integrity: 'sha512-' + Buffer.alloc(64).toString('base64'), license: 'ISC' },
+      'node_modules/np-bad': { version: '1.0.0', resolved: 'https://registry.npmjs.org/np-bad/-/np-bad-1.0.0.tgz', integrity: 'sha512-' + Buffer.alloc(64).toString('base64'), license: opts.npmDenied ? 'GPL-3.0-only' : 'MIT' },
+      'node_modules/np-unknown': { version: '1.0.0', resolved: 'https://registry.npmjs.org/np-unknown/-/np-unknown-1.0.0.tgz', integrity: 'sha512-' + Buffer.alloc(64).toString('base64') },
+    },
+  }));
+  let deny = fs.readFileSync(path.join(repoRoot, 'deny.toml'), 'utf8');
+  if (opts.withDeny) deny = deny.replace('[licenses]', '[licenses]\ndeny = ["GPL-3.0-only"]');
+  fs.writeFileSync(path.join(tmp, 'deny.toml'), deny);
+  return { tmp, cargoHome };
+}
+
+test('records third-party licenses from cached crate manifests and package-lock, reporting uncached crates as unknown', () => {
+  const fx = makeThirdPartyFixture({});
+  try {
+    const res = auditAndBuildSbom(fx.tmp, { timestampUtc: '2026-12-26T00:00:00Z', cargoHome: fx.cargoHome });
+    assert.strictEqual(res.ok, true, 'errors: ' + res.errors.join('; '));
+    const tp = res.third_party_license_audit;
+    const by = Object.fromEntries(tp.dependencies.map((d) => [d.name, d]));
+    assert.strictEqual(by['dep-allowed'].license, 'MIT');
+    assert.strictEqual(by['dep-allowed'].status, 'allowed');
+    assert.strictEqual(by['dep-allowed'].license_source, 'cargo-registry-cache');
+    assert.strictEqual(by['dep-or'].status, 'allowed', 'SPDX OR is allowed when one alternative is allowed');
+    assert.strictEqual(by['dep-uncached'].status, 'unknown');
+    assert.strictEqual(by['dep-uncached'].license_source, 'not_in_local_cache');
+    assert.strictEqual(by['np-ok'].license, 'ISC');
+    assert.strictEqual(by['np-ok'].license_source, 'package-lock');
+    assert.strictEqual(by['np-unknown'].status, 'unknown');
+    assert.ok(!by['local-crate'], 'workspace members are covered by the workspace license audit');
+    const comp = res.sbom.components.find((c) => c.name === 'dep-or');
+    assert.deepStrictEqual(comp.licenses, [{ expression: 'Unlicense OR MIT' }]);
+    assert.ok(comp.properties.some((p) => p.name === 'rathor:license_status' && p.value === 'allowed'));
+    assert.ok(!res.sbom.components.some((c) => Object.prototype.hasOwnProperty.call(c, '_npm_license')), 'internal npm license field must not leak into SBOM');
+    const again = auditAndBuildSbom(fx.tmp, { timestampUtc: '2026-12-26T00:00:00Z', cargoHome: fx.cargoHome });
+    assert.strictEqual(res.sbom_sha256, again.sbom_sha256);
+  } finally {
+    fs.rmSync(fx.tmp, { recursive: true, force: true });
+  }
+});
+
+test('cold cache reports cargo dependencies as unknown without failing', () => {
+  const fx = makeThirdPartyFixture({ coldCache: true });
+  try {
+    const res = auditAndBuildSbom(fx.tmp, { cargoHome: fx.cargoHome });
+    assert.strictEqual(res.ok, true, 'errors: ' + res.errors.join('; '));
+    const cargo = res.third_party_license_audit.dependencies.filter((d) => d.ecosystem === 'cargo');
+    assert.strictEqual(cargo.length, 4);
+    assert.ok(cargo.every((d) => d.status === 'unknown'));
+    assert.strictEqual(res.third_party_license_audit.cargo_registry_cache_found, false);
+  } finally {
+    fs.rmSync(fx.tmp, { recursive: true, force: true });
+  }
+});
+
+test('fails on explicitly denied third-party cargo and npm licenses', () => {
+  const fx = makeThirdPartyFixture({ withDeny: true, npmDenied: true });
+  try {
+    const res = auditAndBuildSbom(fx.tmp, { cargoHome: fx.cargoHome });
+    assert.strictEqual(res.ok, false);
+    assert.ok(res.errors.some((e) => e.includes('denied third-party license: cargo dep-denied@3.0.0')), res.errors.join('; '));
+    assert.ok(res.errors.some((e) => e.includes('denied third-party license: npm np-bad@1.0.0')), res.errors.join('; '));
+    assert.strictEqual(res.third_party_license_audit.denied_count, 2);
+    const comp = res.sbom.components.find((c) => c.name === 'dep-denied');
+    assert.ok(comp.properties.some((p) => p.name === 'rathor:license_status' && p.value === 'denied'));
+  } finally {
+    fs.rmSync(fx.tmp, { recursive: true, force: true });
+  }
+});
+
+test('repo third-party license audit records dependency metadata and has zero denied licenses', () => {
+  const res = auditAndBuildSbom(repoRoot, { timestampUtc: '2026-12-26T00:00:00Z' });
+  const tp = res.third_party_license_audit;
+  assert.strictEqual(tp.checked, true);
+  assert.ok(tp.dependency_count >= 200, 'expected third-party dependencies, got ' + tp.dependency_count);
+  assert.strictEqual(tp.denied_count, 0);
+  assert.strictEqual(tp.allowed_count + tp.denied_count + tp.not_in_allow_list_count + tp.unknown_count, tp.dependency_count);
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

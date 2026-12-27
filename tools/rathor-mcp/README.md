@@ -2,7 +2,7 @@
 
 RATHOR.AI™ is a trademark of Autonomicity Games Inc. Model Context Protocol (MCP) and Node.js are trademarks of their respective owners. Claude is a trademark of Anthropic, PBC, and Cursor is a trademark of Anysphere, Inc. Naming them describes compatibility only and does not state or imply any partnership, certification or endorsement.
 
-A small, offline, zero-dependency Model Context Protocol server that speaks JSON-RPC 2.0 over standard input and output (newline-delimited JSON). It exposes the local Rathor.ai governance adapter in `tools/foundry-adapter/` as four read-only MCP tools, so any MCP client can list policy packs, evaluate an action, verify an audit bundle and run the deterministic sample replay. It opens no network port, makes no network calls and holds no credentials.
+A small, offline, zero-dependency Model Context Protocol server that speaks JSON-RPC 2.0 over standard input and output (newline-delimited JSON). It exposes the local Rathor.ai governance adapter in `tools/foundry-adapter/` as nine MCP tools, so any MCP client can list policy packs, evaluate an action, verify an audit bundle, run the deterministic sample replay, export bundles, request a council review, run INNOVATE-LOCK-1, and run the self-audit and SBOM audits. It opens no network port, makes no network calls and holds no credentials.
 
 ## Requirements
 
@@ -43,7 +43,7 @@ Drop-in configuration kits for specific clients are in `kits/` (`kits/claude/` a
 | `initialize` | `protocolVersion` (echoes a supported version, otherwise `2024-11-05`), `capabilities: { tools: {} }`, `serverInfo: { name: "rathor-mcp", version: "0.1.0" }` |
 | `notifications/initialized` | none (notification) |
 | `ping` | `{}` |
-| `tools/list` | the four tools with JSON Schema `inputSchema` |
+| `tools/list` | the nine tools with JSON Schema `inputSchema` |
 | `tools/call` | `{ content: [{ type: "text", text: "<JSON>" }], isError }` |
 
 Errors use standard JSON-RPC 2.0 codes: `-32700` parse error, `-32600` invalid request, `-32601` method not found, `-32602` invalid params (including an unknown tool name), `-32603` internal error. Bad tool arguments are returned as a tool result with `isError: true`.
@@ -56,6 +56,11 @@ Errors use standard JSON-RPC 2.0 codes: `-32700` parse error, `-32600` invalid r
 | `rathor_evaluate_action` | `action` (object, required), `policy` (built-in pack name, optional, default `default-governance`) | `decision` (`ALLOW`, `REVIEW` or `DENY`), `matched_rules`, full `trace`, `input_sha256`, `decision_sha256`. Only built-in pack names are accepted; paths, `..`, `/` and unknown names are rejected. |
 | `rathor_verify_audit_bundle` | `bundle_dir` (required), `verify_key_path` (optional, Ed25519 public key PEM), `require_signature` (optional boolean) | Bundle validity, `record_count`, `head_hash`, problems, and signature status. |
 | `rathor_replay_demo` | `policy` (optional) | Runs the built-in sample fixture (`tools/foundry-adapter/fixtures/sample-requests.json`) in a temporary directory that is always removed. Returns `head_hash`, `event_count`, `decision_counts` and `policy`. The default policy gives head hash `ad48534d9f00cca66c168c07d990890b72bc893282f0f0996ae30d11ea515171`. |
+| `export_bundle` | see `tools/list` | Exports a verified audit bundle to a directory confined to `RATHOR_MCP_ALLOW_ROOT`. |
+| `council_review` | see `tools/list` | Runs the deterministic local council admission review on a proposal and returns the vote record. |
+| `innovate_lock` | see `tools/list` | Runs the deterministic INNOVATE-LOCK-1 packet generator and gates on a base-ideas file. |
+| `dogfood_audit` | `timestamp_utc` (optional) | Runs the deterministic offline self-audit (RATHORAI-DOGFOOD-1) and returns the verified RT-RECEIPT-v1 summary, stage results and `head_hash`. |
+| `sbom_audit` | none | Runs the offline CycloneDX 1.5 SBOM and lockfile audit and returns its summary. |
 
 ## Security notes
 

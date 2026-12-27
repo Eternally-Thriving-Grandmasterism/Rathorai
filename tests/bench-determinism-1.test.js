@@ -37,14 +37,14 @@ const bEval = baseline.benchmarks.foundry_adapter_evaluate.ops_per_sec;
 const bVerify = baseline.benchmarks.rt_receipt_v1_verify_10.ops_per_sec;
 
 const passCmp = compareToBaseline(synthetic(bEval * 0.8, bVerify * 1.1), baseline);
-assert.strictEqual(passCmp.regression_detected, false, 'within 50% default threshold must pass');
-assert.strictEqual(passCmp.max_regression_pct, 50);
+assert.strictEqual(passCmp.regression_detected, false, 'within baseline per-metric tolerance must pass');
+assert.strictEqual(passCmp.max_regression_pct, baseline.tolerances.default_max_regression_pct);
 assert.strictEqual(passCmp.metrics.foundry_adapter_evaluate.delta_pct, -20);
 assert.strictEqual(passCmp.determinism.ok, true);
 console.log('  PASS  baseline check passes within default 50% threshold (delta_pct=' + passCmp.delta_pct + ')');
 
-const breachCmp = compareToBaseline(synthetic(bEval * 0.3, bVerify), baseline);
-assert.strictEqual(breachCmp.regression_detected, true, 'intentional 70% drop must breach');
+const breachCmp = compareToBaseline(synthetic(bEval * 0.1, bVerify), baseline);
+assert.strictEqual(breachCmp.regression_detected, true, 'intentional 90% drop must breach');
 assert.strictEqual(breachCmp.metrics.foundry_adapter_evaluate.regression_detected, true);
 assert.ok(breachCmp.reasons.some((x) => x.includes('foundry_adapter_evaluate')));
 console.log('  PASS  baseline check detects intentional throughput breach (delta_pct=' + breachCmp.delta_pct + ')');
@@ -64,4 +64,38 @@ const cliReport = JSON.parse(cli.stdout);
 assert.strictEqual(cliReport.regression_check.schema, 'RT-BENCH-REGRESSION-v1');
 assert.strictEqual(cliReport.regression_check.regression_detected, false);
 console.log('  PASS  CLI --check-baseline emits structured regression JSON');
-console.log('\n7 passed, 0 failed');
+
+// Wave F (F3): per-metric tolerances stored in baseline.json.
+assert.strictEqual(baseline.tolerances.determinism_required, true, 'baseline must require strict determinism');
+for (const key of ['foundry_adapter_evaluate', 'rt_receipt_v1_verify_10', 'mercy_security_scan_rust']) {
+  const t = baseline.tolerances.metrics[key];
+  assert.ok(t && typeof t.max_regression_pct === 'number' && t.max_regression_pct >= 50, key + ' needs a generous hardware tolerance');
+  assert.strictEqual(t.determinism_required, true);
+}
+assert.strictEqual(passCmp.metrics.foundry_adapter_evaluate.tolerance_source, 'baseline_metric');
+assert.strictEqual(passCmp.metrics.foundry_adapter_evaluate.max_regression_pct, baseline.tolerances.metrics.foundry_adapter_evaluate.max_regression_pct);
+console.log('  PASS  baseline.json carries per-metric tolerances and strict determinism_required');
+
+const perMetricBaseline = JSON.parse(JSON.stringify(baseline));
+perMetricBaseline.tolerances.metrics.foundry_adapter_evaluate.max_regression_pct = 10;
+perMetricBaseline.tolerances.metrics.rt_receipt_v1_verify_10.max_regression_pct = 90;
+const pm = compareToBaseline(synthetic(bEval * 0.8, bVerify * 0.5), perMetricBaseline);
+assert.strictEqual(pm.metrics.foundry_adapter_evaluate.regression_detected, true, '20% drop breaches a 10% per-metric tolerance');
+assert.strictEqual(pm.metrics.rt_receipt_v1_verify_10.regression_detected, false, '50% drop stays within a 90% per-metric tolerance');
+assert.strictEqual(pm.metrics.rt_receipt_v1_verify_10.max_regression_pct, 90);
+console.log('  PASS  per-metric tolerances applied independently per metric');
+
+const ov = compareToBaseline(synthetic(bEval * 0.8, bVerify * 0.5), perMetricBaseline, 60);
+assert.strictEqual(ov.metrics.foundry_adapter_evaluate.regression_detected, false, 'CLI override 60% supersedes 10% metric tolerance');
+assert.strictEqual(ov.metrics.rt_receipt_v1_verify_10.regression_detected, false);
+assert.strictEqual(ov.metrics.foundry_adapter_evaluate.tolerance_source, 'cli_override');
+const ovTight = compareToBaseline(synthetic(bEval, bVerify * 0.5), perMetricBaseline, 40);
+assert.strictEqual(ovTight.metrics.rt_receipt_v1_verify_10.regression_detected, true, 'CLI override 40% supersedes 90% metric tolerance');
+console.log('  PASS  CLI --max-regression-pct override supersedes per-metric tolerances');
+
+const strictDet = compareToBaseline(synthetic(bEval, bVerify, { runs: 10, deterministic: false, head_hash: baseline.determinism.head_hash, unique_hash_count: 2 }), baseline);
+assert.strictEqual(strictDet.regression_detected, true, 'non-deterministic live run must fail under determinism_required');
+assert.strictEqual(strictDet.determinism.required, true);
+console.log('  PASS  strict determinism_required flags a non-deterministic live run');
+
+console.log('\n11 passed, 0 failed');

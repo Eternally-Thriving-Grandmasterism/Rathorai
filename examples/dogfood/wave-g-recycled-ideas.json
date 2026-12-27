@@ -1,0 +1,47 @@
+{
+  "schema": "INNOVATE-RECYCLER-LEDGER-1",
+  "base_ideas": [
+    {
+      "text": "Resolve unknown third-party cargo licenses offline from vendored license metadata or cargo metadata when the local registry cache lacks a crate manifest",
+      "sources": [
+        "tools/sbom/generate-sbom.js",
+        "Cargo.lock"
+      ],
+      "evidence": "Wave F SBOM third-party audit: 24 of 120 cargo dependencies are not in the local registry cache and are reported unknown"
+    },
+    {
+      "text": "Refresh tools/bench/baseline.json from a pinned CI runner profile and record the runner profile beside the per-metric tolerances",
+      "sources": [
+        "tools/bench/baseline.json",
+        "tools/bench/run-bench.js"
+      ],
+      "evidence": "Wave F added generous per-metric tolerances, but the committed baseline numbers still come from the original local hardware profile"
+    },
+    {
+      "text": "Assert kit and MCP README tool counts against the live tools/list response so stale tool counts fail the drop-in kit test",
+      "sources": [
+        "tests/rathor-dropin-kits-1.test.js",
+        "tools/rathor-mcp/server.js",
+        "kits/README.md"
+      ],
+      "evidence": "Wave F kit review fixed stale four-tool README counts by hand; the new test checks tool names and the phrase four tools but not a numeric count against tools/list"
+    },
+    {
+      "text": "Update docs/integrations/DOGFOOD-SELF-AUDIT.md to describe the 9-stage dogfood loop including fuzz_regression_suites and bench_baseline_tolerance_check",
+      "sources": [
+        "docs/integrations/DOGFOOD-SELF-AUDIT.md",
+        "tools/dogfood/lib.js"
+      ],
+      "evidence": "Wave F dogfood loop grew from 7 to 9 stages; the DRAFT dogfood integration doc was not part of the Wave F deliverables"
+    },
+    {
+      "text": "Add provenance manifest path-escape cases for symlinked directories and URL-encoded traversal segments to the RT-PROVENANCE-MANIFEST-v1 fuzz corpus",
+      "sources": [
+        "tools/provenance/lib.js",
+        "tools/fuzz/corpus/provenance-manifest-corpus.json"
+      ],
+      "evidence": "Wave F provenance hardening rejects .. segments, absolute paths, and symlinks resolving outside baseDir; symlinked directory components are not yet a dedicated corpus case"
+    }
+  ],
+  "recycled_count": 5
+}

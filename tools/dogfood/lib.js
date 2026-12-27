@@ -398,6 +398,103 @@ function stageClaimAndSecretsSweep(repoRoot) {
   };
 }
 
+
+// Wave F (F1): run every deterministic fuzz suite in-process.
+function stageFuzzRegressionSuites() {
+  const fuzz = require('../fuzz/run-fuzz');
+  const runners = {
+    policy_json: () => fuzz.fuzzPolicyParsing(),
+    rt_receipt_v1_mutations: () => fuzz.fuzzReceiptVerifierMutations(),
+    mcp_stdio_framing: () => fuzz.fuzzMcpStdioFraming(),
+    rt_keyring_v1: () => fuzz.fuzzKeyringLifecycle(),
+    rt_provenance_manifest_v1: () => fuzz.fuzzProvenanceManifest(),
+  };
+  const results = [];
+  for (const name of Object.keys(runners)) {
+    let rec;
+    try {
+      const r = runners[name]();
+      let ok;
+      const summary = { suite: name };
+      if (name === 'policy_json') {
+        ok = r.cases > 0 && r.rejected === r.cases;
+        Object.assign(summary, { cases: r.cases, rejected: r.rejected });
+      } else if (name === 'rt_receipt_v1_mutations') {
+        ok = r.mutations > 0 && r.rejected === r.mutations;
+        Object.assign(summary, { cases: r.mutations, rejected: r.rejected });
+      } else if (name === 'mcp_stdio_framing') {
+        ok = r.recovered === true;
+        Object.assign(summary, { cases: r.cases, recovered: r.recovered === true });
+      } else {
+        ok = r.control_ok === true && r.cases > 0 && r.rejected === r.cases && r.panics === 0;
+        Object.assign(summary, { cases: r.cases, rejected: r.rejected, panics: r.panics, control_ok: r.control_ok === true });
+      }
+      rec = Object.assign(summary, { passed: Boolean(ok) });
+    } catch (e) {
+      rec = { suite: name, passed: false, error: e && e.message ? e.message : String(e) };
+    }
+    results.push(rec);
+  }
+  const passed = results.every((r) => r.passed);
+  return {
+    name: 'fuzz_regression_suites',
+    source: 'rathor-dogfood',
+    passed,
+    reason_codes: passed ? ['FUZZ_SUITES_OK'] : ['FUZZ_SUITES_FAIL'],
+    engine_record: {
+      suites_total: results.length,
+      suites_passed: results.filter((r) => r.passed).length,
+      suites: results,
+    },
+  };
+}
+
+// Wave F (F1 + F3): determinism + per-metric baseline tolerance check.
+// Only pass/fail booleans, tolerance metadata and determinism hashes enter the hashed
+// receipt; wall-clock ops/sec and deltas are deliberately excluded so head_hash stays
+// byte-identical across seconds and across hardware.
+function stageBenchBaselineTolerance(repoRoot) {
+  const bench = require('../bench/run-bench');
+  try {
+    const baseline = JSON.parse(fs.readFileSync(path.join(repoRoot, 'tools/bench/baseline.json'), 'utf8'));
+    const report = bench.runAll({ withRust: false });
+    const cmp = bench.compareToBaseline(report, baseline, null);
+    const tol = baseline.tolerances || {};
+    const tolerancesValid =
+      tol.determinism_required === true &&
+      tol.metrics &&
+      ['foundry_adapter_evaluate', 'rt_receipt_v1_verify_10'].every((k) => cmp.metrics[k] && cmp.metrics[k].tolerance_source === 'baseline_metric');
+    const compared = ['foundry_adapter_evaluate', 'rt_receipt_v1_verify_10'].every((k) => cmp.metrics[k] && cmp.metrics[k].compared === true);
+    const throughputOk = Object.values(cmp.metrics).every((m) => !m.compared || m.regression_detected === false);
+    const passed = Boolean(tolerancesValid && compared && throughputOk && cmp.determinism.ok && report.determinism.deterministic === true);
+    return {
+      name: 'bench_baseline_tolerance_check',
+      source: 'rathor-dogfood',
+      passed,
+      reason_codes: passed ? ['BENCH_BASELINE_TOLERANCE_OK'] : ['BENCH_BASELINE_TOLERANCE_FAIL'],
+      engine_record: {
+        determinism_required: tol.determinism_required === true,
+        deterministic: report.determinism.deterministic === true,
+        determinism_runs: report.determinism.runs,
+        determinism_head_hash: report.determinism.head_hash || null,
+        baseline_head_hash_match: cmp.determinism.head_hash_match === true,
+        per_metric_tolerances_valid: Boolean(tolerancesValid),
+        metrics_compared: Boolean(compared),
+        throughput_within_tolerance: Boolean(throughputOk),
+        tolerances: Object.fromEntries(Object.keys(cmp.metrics).sort().map((k) => [k, { max_regression_pct: cmp.metrics[k].max_regression_pct, tolerance_source: cmp.metrics[k].tolerance_source }])),
+      },
+    };
+  } catch (e) {
+    return {
+      name: 'bench_baseline_tolerance_check',
+      source: 'rathor-dogfood',
+      passed: false,
+      reason_codes: ['BENCH_BASELINE_TOLERANCE_FAIL'],
+      engine_record: { error: e && e.message ? e.message : String(e) },
+    };
+  }
+}
+
 async function runDogfoodAudit(options) {
   const opts = options || {};
   const repoRoot = path.resolve(opts.repoRoot || path.resolve(__dirname, '../..'));
@@ -416,6 +513,8 @@ async function runDogfoodAudit(options) {
     stageBenchDeterminism(repoRoot),
     stageProvenanceManifest(repoRoot, timestampUtc),
     stageClaimAndSecretsSweep(repoRoot),
+    stageFuzzRegressionSuites(),
+    stageBenchBaselineTolerance(repoRoot),
   ];
 
   let prevHash = GENESIS_HASH;

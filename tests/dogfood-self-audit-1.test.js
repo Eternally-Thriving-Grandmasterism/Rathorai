@@ -70,7 +70,7 @@ try {
     assert.ok(provHelp.stdout.includes('rathor-provenance'));
   });
 
-  test('rathor dogfood runs 7/7 stages, emits RT-RECEIPT-v1 bundle, verifies cleanly, and is deterministic', () => {
+  test('rathor dogfood runs 9/9 stages, emits RT-RECEIPT-v1 bundle, verifies cleanly, and is deterministic', () => {
     const out1 = path.join(tmpDir, 'bundle-1');
     const out2 = path.join(tmpDir, 'bundle-2');
     const r1 = run(process.execPath, [rathorCli, 'dogfood', '--out', out1, '--json']);
@@ -81,8 +81,14 @@ try {
     const rep1 = JSON.parse(r1.stdout);
     const rep2 = JSON.parse(r2.stdout);
     assert.strictEqual(rep1.ok, true);
-    assert.strictEqual(rep1.stages_passed, 7);
-    assert.strictEqual(rep1.stages_total, 7);
+    assert.strictEqual(rep1.stages_passed, 9);
+    assert.strictEqual(rep1.stages_total, 9);
+    for (const n of ['fuzz_regression_suites', 'bench_baseline_tolerance_check']) {
+      const st = rep1.stages.find((x) => x.name === n);
+      assert.ok(st && st.passed === true, 'Wave F dogfood stage must pass: ' + n);
+    }
+    assert.strictEqual(rep1.stages.find((x) => x.name === 'fuzz_regression_suites').engine_record.suites_total, 5);
+    assert.strictEqual(rep1.stages.find((x) => x.name === 'bench_baseline_tolerance_check').engine_record.determinism_required, true);
     assert.strictEqual(rep1.verify_result.ok, true);
     assert.strictEqual(rep1.verify_result.format, 'RT-RECEIPT-v1');
     assert.strictEqual(rep1.head_hash, rep2.head_hash, 'dogfood head_hash must be byte-identical across runs');
@@ -92,7 +98,7 @@ try {
     assert.strictEqual(v.status, 0, v.stderr);
     const vJson = JSON.parse(v.stdout);
     assert.strictEqual(vJson.ok, true);
-    assert.strictEqual(vJson.count, 7);
+    assert.strictEqual(vJson.count, 9);
     assert.ok(vJson.sources.includes('rathor-dogfood'));
     assert.ok(vJson.sources.includes('council'));
   });

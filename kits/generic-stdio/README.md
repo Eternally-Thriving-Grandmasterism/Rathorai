@@ -21,7 +21,7 @@ Drop-in offline stdio MCP server configuration template for any Model Context Pr
 
 ## Quick verification
 
-1. In the MCP settings, confirm `rathor` shows four tools: `rathor_list_policies`, `rathor_evaluate_action`, `rathor_verify_audit_bundle` and `rathor_replay_demo`.
+1. In the MCP settings, confirm `rathor` shows nine tools: `rathor_list_policies`, `rathor_evaluate_action`, `rathor_verify_audit_bundle`, `rathor_replay_demo`, `export_bundle`, `council_review`, `innovate_lock`, `dogfood_audit` and `sbom_audit`.
 2. Ask: "@rathor-governance Use rathor_replay_demo and report the head_hash." The default policy returns `ad48534d9f00cca66c168c07d990890b72bc893282f0f0996ae30d11ea515171`.
 3. Ask: "Use rathor_list_policies." You should see `default-governance`, `canadian-residency` and `strict-safety`.
 4. From a terminal, `node tests/rathor-dropin-kits-1.test.js` checks the templates and runs the same server handshake.

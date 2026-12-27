@@ -167,46 +167,76 @@ const DEFAULT_BASELINE_PATH = path.join(__dirname, 'baseline.json');
  * Throughput regression = live ops/s dropped by more than maxRegressionPct.
  * Determinism regression = live run not deterministic, or head_hash differs from baseline.
  */
+/**
+ * Wave E (E3) + Wave F (F3): compare a live RT-BENCH-v1 report against a baseline.
+ * Throughput regression = live ops/s dropped by more than the metric's tolerance.
+ * Tolerance precedence: explicit maxRegressionPct (CLI --max-regression-pct override)
+ *   > baseline.tolerances.metrics[key].max_regression_pct
+ *   > baseline.tolerances.default_max_regression_pct
+ *   > DEFAULT_MAX_REGRESSION_PCT.
+ * Determinism regression = live run not deterministic, or head_hash differs from baseline
+ * (always strict when determinism_required is true, the default).
+ */
+function metricTolerance(baseline, key, overridePct) {
+  if (overridePct !== undefined && overridePct !== null) return { pct: Number(overridePct), source: 'cli_override' };
+  const tol = baseline && baseline.tolerances && typeof baseline.tolerances === 'object' ? baseline.tolerances : null;
+  const m = tol && tol.metrics && tol.metrics[key];
+  if (m && typeof m.max_regression_pct === 'number') return { pct: m.max_regression_pct, source: 'baseline_metric' };
+  if (tol && typeof tol.default_max_regression_pct === 'number') return { pct: tol.default_max_regression_pct, source: 'baseline_default' };
+  return { pct: DEFAULT_MAX_REGRESSION_PCT, source: 'default' };
+}
+
 function compareToBaseline(report, baseline, maxRegressionPct) {
-  const maxPct = maxRegressionPct === undefined || maxRegressionPct === null ? DEFAULT_MAX_REGRESSION_PCT : Number(maxRegressionPct);
-  if (!Number.isFinite(maxPct) || maxPct < 0) throw new Error('--max-regression-pct must be a non-negative number');
+  const override = maxRegressionPct === undefined || maxRegressionPct === null ? null : Number(maxRegressionPct);
+  if (override !== null && (!Number.isFinite(override) || override < 0)) throw new Error('--max-regression-pct must be a non-negative number');
   if (!baseline || baseline.schema !== 'RT-BENCH-v1' || !baseline.benchmarks) {
     throw new Error('baseline must be an RT-BENCH-v1 report');
   }
+  const tol = baseline.tolerances && typeof baseline.tolerances === 'object' ? baseline.tolerances : {};
   const metrics = {};
   const reasons = [];
   for (const key of ['foundry_adapter_evaluate', 'rt_receipt_v1_verify_10', 'mercy_security_scan_rust']) {
     const b = baseline.benchmarks[key];
     const l = report.benchmarks ? report.benchmarks[key] : null;
     if (!b || typeof b.ops_per_sec !== 'number') continue;
+    const t = metricTolerance(baseline, key, override);
+    if (!Number.isFinite(t.pct) || t.pct < 0) throw new Error('invalid max_regression_pct tolerance for ' + key);
     if (!l || typeof l.ops_per_sec !== 'number') {
-      metrics[key] = { baseline_ops_per_sec: b.ops_per_sec, live_ops_per_sec: null, delta_pct: null, compared: false };
+      metrics[key] = { baseline_ops_per_sec: b.ops_per_sec, live_ops_per_sec: null, delta_pct: null, compared: false, max_regression_pct: t.pct, tolerance_source: t.source };
       continue;
     }
     const deltaPct = b.ops_per_sec > 0 ? Number((((l.ops_per_sec - b.ops_per_sec) / b.ops_per_sec) * 100).toFixed(2)) : 0;
-    const regressed = deltaPct < -maxPct;
+    const regressed = deltaPct < -t.pct;
     metrics[key] = {
       baseline_ops_per_sec: b.ops_per_sec,
       live_ops_per_sec: l.ops_per_sec,
       delta_pct: deltaPct,
       compared: true,
+      max_regression_pct: t.pct,
+      tolerance_source: t.source,
       regression_detected: regressed,
     };
-    if (regressed) reasons.push(key + ' throughput dropped ' + Math.abs(deltaPct) + '% (limit ' + maxPct + '%)');
+    if (regressed) reasons.push(key + ' throughput dropped ' + Math.abs(deltaPct) + '% (limit ' + t.pct + '%)');
   }
   const baseDet = baseline.determinism || {};
   const liveDet = report.determinism || {};
+  const determinismRequired = tol.determinism_required !== false;
   const headMatch = !baseDet.head_hash || baseDet.head_hash === liveDet.head_hash;
   const determinismOk = liveDet.deterministic === true && headMatch;
-  if (liveDet.deterministic !== true) reasons.push('live determinism check failed');
-  else if (!headMatch) reasons.push('determinism head_hash differs from baseline');
+  if (determinismRequired) {
+    if (liveDet.deterministic !== true) reasons.push('live determinism check failed');
+    else if (!headMatch) reasons.push('determinism head_hash differs from baseline');
+  }
   const deltas = Object.values(metrics).filter((m) => m.compared && typeof m.delta_pct === 'number').map((m) => m.delta_pct);
+  const sources = Array.from(new Set(Object.values(metrics).map((m) => m.tolerance_source))).sort();
   return {
     schema: 'RT-BENCH-REGRESSION-v1',
-    max_regression_pct: maxPct,
+    max_regression_pct: override !== null ? override : (typeof tol.default_max_regression_pct === 'number' ? tol.default_max_regression_pct : DEFAULT_MAX_REGRESSION_PCT),
+    tolerance_sources: sources,
     metrics,
     delta_pct: deltas.length ? Math.min(...deltas) : null,
     determinism: {
+      required: determinismRequired,
       baseline_head_hash: baseDet.head_hash || null,
       live_head_hash: liveDet.head_hash || null,
       live_deterministic: liveDet.deterministic === true,
@@ -227,7 +257,7 @@ function main(argv) {
   const baseIdx = args.indexOf('--check-baseline');
   const baselinePath = baseIdx !== -1 ? (args[baseIdx + 1] && !args[baseIdx + 1].startsWith('--') ? args[baseIdx + 1] : DEFAULT_BASELINE_PATH) : null;
   const pctIdx = args.indexOf('--max-regression-pct');
-  const maxPct = pctIdx !== -1 ? Number(args[pctIdx + 1]) : DEFAULT_MAX_REGRESSION_PCT;
+  const maxPct = pctIdx !== -1 ? Number(args[pctIdx + 1]) : null; // null => per-metric baseline tolerances (F3)
   if (args.includes('--help') || args.includes('-h')) {
     console.log('Usage: node tools/bench/run-bench.js [--with-rust] [--json] [--out <report.json>] [--check-baseline [baseline.json]] [--max-regression-pct <N>]');
     process.exit(0);
@@ -266,7 +296,7 @@ function main(argv) {
     console.log(
       (regression.regression_detected ? 'BENCH REGRESSION DETECTED' : 'BENCH BASELINE OK') +
       ' | worst_delta_pct=' + regression.delta_pct +
-      ' max_regression_pct=' + regression.max_regression_pct +
+      ' max_regression_pct=' + regression.max_regression_pct + ' tolerance_sources=' + (regression.tolerance_sources || []).join(',') +
       ' determinism_ok=' + regression.determinism.ok +
       ' regression_detected=' + regression.regression_detected
     );
@@ -283,4 +313,4 @@ function main(argv) {
 
 if (require.main === module) main(process.argv);
 
-module.exports = { runAll, checkDeterminism, benchEvaluate, benchVerify, compareToBaseline, DEFAULT_MAX_REGRESSION_PCT };
+module.exports = { runAll, checkDeterminism, benchEvaluate, benchVerify, compareToBaseline, metricTolerance, DEFAULT_MAX_REGRESSION_PCT };

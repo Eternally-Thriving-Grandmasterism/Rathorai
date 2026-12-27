@@ -1,0 +1,181 @@
+{
+  "schema": "RT-PROVENANCE-MANIFEST-FUZZ-CORPUS-1",
+  "as_of_utc": "2026-12-01T00:00:00Z",
+  "cases": [
+    {
+      "name": "manifest_null",
+      "category": "malformed",
+      "mutate": "manifest_null"
+    },
+    {
+      "name": "manifest_array",
+      "category": "malformed",
+      "mutate": "manifest_array"
+    },
+    {
+      "name": "manifest_wrong_schema",
+      "category": "malformed",
+      "mutate": "manifest_wrong_schema"
+    },
+    {
+      "name": "manifest_files_not_array",
+      "category": "malformed",
+      "mutate": "files_not_array"
+    },
+    {
+      "name": "manifest_null_file_entry",
+      "category": "malformed",
+      "mutate": "null_file_entry"
+    },
+    {
+      "name": "manifest_string_file_entry",
+      "category": "malformed",
+      "mutate": "string_file_entry"
+    },
+    {
+      "name": "manifest_non_hex_sha256",
+      "category": "malformed",
+      "mutate": "non_hex_sha"
+    },
+    {
+      "name": "manifest_duplicate_path",
+      "category": "malformed",
+      "mutate": "duplicate_path"
+    },
+    {
+      "name": "manifest_path_traversal_resigned",
+      "category": "malformed",
+      "mutate": "path_traversal"
+    },
+    {
+      "name": "manifest_absolute_path_resigned",
+      "category": "malformed",
+      "mutate": "absolute_path"
+    },
+    {
+      "name": "signature_wrong_schema",
+      "category": "malformed",
+      "mutate": "sig_wrong_schema"
+    },
+    {
+      "name": "signature_missing_base64",
+      "category": "malformed",
+      "mutate": "sig_missing_base64"
+    },
+    {
+      "name": "signature_truncated",
+      "category": "malformed",
+      "mutate": "sig_truncated"
+    },
+    {
+      "name": "signature_stripped_required",
+      "category": "malformed",
+      "mutate": "sig_stripped"
+    },
+    {
+      "name": "keyring_malformed_object",
+      "category": "malformed",
+      "mutate": "keyring_bad_schema"
+    },
+    {
+      "name": "keyring_null_entry",
+      "category": "malformed",
+      "mutate": "keyring_null_entry"
+    },
+    {
+      "name": "keyring_invalid_expiry_date",
+      "category": "malformed",
+      "mutate": "invalid_expiry"
+    },
+    {
+      "name": "as_of_invalid",
+      "category": "malformed",
+      "mutate": "bad_as_of"
+    },
+    {
+      "name": "tampered_file_checksum_in_manifest",
+      "category": "tampered_checksum",
+      "mutate": "tamper_manifest_checksum"
+    },
+    {
+      "name": "tampered_file_on_disk",
+      "category": "tampered_checksum",
+      "mutate": "tamper_disk"
+    },
+    {
+      "name": "tampered_root_sha256",
+      "category": "tampered_checksum",
+      "mutate": "tamper_root"
+    },
+    {
+      "name": "tampered_file_count",
+      "category": "tampered_checksum",
+      "mutate": "tamper_file_count"
+    },
+    {
+      "name": "forged_signature_bytes",
+      "category": "tampered_checksum",
+      "mutate": "sig_forged"
+    },
+    {
+      "name": "signature_by_other_key_claiming_key_id",
+      "category": "tampered_checksum",
+      "mutate": "sig_wrong_signer"
+    },
+    {
+      "name": "expired_key",
+      "category": "expired",
+      "mutate": "expired"
+    },
+    {
+      "name": "signature_expired",
+      "category": "expired",
+      "mutate": "sig_expired"
+    },
+    {
+      "name": "not_yet_valid_key",
+      "category": "not_before",
+      "mutate": "not_before"
+    },
+    {
+      "name": "revoked_status",
+      "category": "revoked",
+      "mutate": "revoked_status"
+    },
+    {
+      "name": "revoked_at_past",
+      "category": "revoked",
+      "mutate": "revoked_at"
+    },
+    {
+      "name": "rotated_from_missing_predecessor",
+      "category": "broken_chain",
+      "mutate": "missing_predecessor"
+    },
+    {
+      "name": "rotated_from_self",
+      "category": "broken_chain",
+      "mutate": "self_rotation"
+    },
+    {
+      "name": "rotated_from_cycle",
+      "category": "broken_chain",
+      "mutate": "cycle"
+    },
+    {
+      "name": "signature_rotated_from_mismatch",
+      "category": "broken_chain",
+      "mutate": "sig_rotated_mismatch"
+    },
+    {
+      "name": "unknown_key_id",
+      "category": "unknown_key_id",
+      "mutate": "unknown_key_id"
+    },
+    {
+      "name": "fingerprint_mismatch",
+      "category": "unknown_key_id",
+      "mutate": "fingerprint_mismatch"
+    }
+  ]
+}

@@ -30,6 +30,10 @@ This kit connects Claude Desktop and Claude Code to the Rathor.ai stdio MCP serv
 3. Start Claude Code in the project and approve the `rathor` server when prompted. Run `/mcp` to confirm the server is connected.
 4. Optional: paste `kits/claude/CLAUDE.snippet.md` into your project's `CLAUDE.md` so Claude knows when to call each tool.
 
+## Tools
+
+The `rathor` server exposes nine tools: `rathor_list_policies`, `rathor_evaluate_action`, `rathor_verify_audit_bundle`, `rathor_replay_demo`, `export_bundle`, `council_review`, `innovate_lock`, `dogfood_audit` and `sbom_audit`.
+
 ## Example prompts
 
 - "Use rathor_list_policies and summarise the built-in policy packs."
