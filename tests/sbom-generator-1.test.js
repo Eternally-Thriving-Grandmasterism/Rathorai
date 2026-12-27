@@ -434,5 +434,48 @@ test('Wave I (I1): CLI --refresh-vendored-lock reproduces byte-identical repo lo
   }
 });
 
+
+test('Wave J (J4): --strict-extra fails on orphaned cargo-licenses.lock.json entries and repo passes cleanly', () => {
+  const fx = makeThirdPartyFixture({ coldCache: true });
+  try {
+    const lockDir = path.join(fx.tmp, 'tools', 'sbom');
+    fs.mkdirSync(lockDir, { recursive: true });
+    fs.writeFileSync(path.join(lockDir, 'cargo-licenses.lock.json'), JSON.stringify({
+      schema: 'RT-CARGO-LICENSES-v1',
+      crate_count: 5,
+      crates: {
+        'dep-allowed@1.0.0': { name: 'dep-allowed', version: '1.0.0', checksum: 'a'.repeat(64), license: 'MIT' },
+        'dep-or@2.0.0': { name: 'dep-or', version: '2.0.0', checksum: 'a'.repeat(64), license: 'Unlicense OR MIT' },
+        'dep-denied@3.0.0': { name: 'dep-denied', version: '3.0.0', checksum: 'a'.repeat(64), license: 'MIT' },
+        'dep-uncached@4.0.0': { name: 'dep-uncached', version: '4.0.0', checksum: 'a'.repeat(64), license: 'Apache-2.0' },
+        'dep-orphan@9.9.9': { name: 'dep-orphan', version: '9.9.9', checksum: 'b'.repeat(64), license: 'MIT' },
+      },
+    }, null, 2));
+
+    // Without strictExtra, extra_entries is reported but does not fail sync
+    const nonStrict = auditAndBuildSbom(fx.tmp, { cargoHome: fx.cargoHome, checkVendoredSync: true });
+    assert.strictEqual(nonStrict.ok, true, nonStrict.errors.join('; '));
+    assert.deepStrictEqual(nonStrict.third_party_license_audit.vendored_sync.extra_entries, ['dep-orphan@9.9.9']);
+
+    // With strictExtra, orphaned entry fails sync
+    const strict = auditAndBuildSbom(fx.tmp, { cargoHome: fx.cargoHome, checkVendoredSync: true, strictExtra: true });
+    assert.strictEqual(strict.ok, false);
+    assert.strictEqual(strict.third_party_license_audit.vendored_sync.strict_extra, true);
+    assert.strictEqual(strict.third_party_license_audit.vendored_sync.ok, false);
+    assert.ok(strict.errors.some((e) => e.includes('--strict-extra') && e.includes('dep-orphan@9.9.9')), strict.errors.join('; '));
+  } finally {
+    fs.rmSync(fx.tmp, { recursive: true, force: true });
+  }
+
+  // Real repo passes --check-vendored-sync --strict-extra via CLI
+  const cp = require('child_process');
+  const cli = cp.spawnSync(process.execPath, [
+    path.join(repoRoot, 'tools', 'sbom', 'generate-sbom.js'),
+    '--check', '--check-vendored-sync', '--strict-extra',
+  ], { cwd: repoRoot, encoding: 'utf8' });
+  assert.strictEqual(cli.status, 0, cli.stderr + cli.stdout);
+  assert.ok(cli.stdout.includes('vendored_sync=ok'), cli.stdout);
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

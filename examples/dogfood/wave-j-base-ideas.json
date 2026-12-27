@@ -1,0 +1,76 @@
+{
+  "base_ideas": [
+    {
+      "text": "Assert documented flags for rathor sbom and rathor bench in docs/integrations/DOGFOOD-SELF-AUDIT.md against underlying tool --help and add --strict-extra to tools/sbom/generate-sbom.js",
+      "sources": [
+        "docs/integrations/DOGFOOD-SELF-AUDIT.md",
+        "tools/sbom/generate-sbom.js",
+        "tools/bench/run-bench.js"
+      ],
+      "evidence": "Wave J added flag parity tests, --strict-extra orphaned-entry enforcement, and wired strictExtra into stageSbomAudit"
+    },
+    {
+      "text": "Record deterministic per-suite fuzz case counts and categories inside tools/dogfood/lib.js fuzz_regression_suites engine_record and assert them in tests/dogfood-self-audit-1.test.js",
+      "sources": [
+        "tools/dogfood/lib.js",
+        "tools/fuzz/run-fuzz.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Wave J added total_cases (101) and sorted per-suite categories to fuzz_regression_suites engine_record"
+    },
+    {
+      "text": "Add unified rathor provenance keygen -> manifest -> sign -> verify and rathor bench --check-baseline --json smoke tests to tests/dogfood-self-audit-1.test.js",
+      "sources": [
+        "tools/rathor-cli/cli.js",
+        "tools/provenance/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Wave J verified end-to-end provenance sign/verify + tamper fail-closed and RT-BENCH-REGRESSION-v1 forwarding through rathor CLI"
+    },
+    {
+      "text": "Extend the CLI flag-parity check in tests/dogfood-self-audit-1.test.js to cover remaining unified rathor subcommands (verify, dogfood, policy, innovate-lock, provenance) against rathor --help",
+      "sources": [
+        "docs/integrations/DOGFOOD-SELF-AUDIT.md",
+        "tools/rathor-cli/cli.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Wave J checked flag parity for rathor sbom and rathor bench; the other 5 flag-bearing subcommands are not yet flag-checked"
+    },
+    {
+      "text": "Add a unified rathor fuzz CLI smoke test to tests/dogfood-self-audit-1.test.js verifying exit 0 and 5-suite summary forwarding through tools/rathor-cli/cli.js",
+      "sources": [
+        "tools/rathor-cli/cli.js",
+        "tools/fuzz/run-fuzz.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "tests/dogfood-self-audit-1.test.js dispatches policy, sbom, provenance, bench, and dogfood via rathor CLI but not rathor fuzz"
+    },
+    {
+      "text": "Enable strictExtra: true in MCP sbom_audit (tools/rathor-mcp/server.js) and assert vendored_sync.strict_extra === true in tools/rathor-mcp/test.js",
+      "sources": [
+        "tools/rathor-mcp/server.js",
+        "tools/rathor-mcp/test.js",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "evidence": "Wave J enabled strictExtra in stageSbomAudit; MCP sbom_audit still calls checkVendoredSync without strictExtra"
+    },
+    {
+      "text": "Deterministically recompute and verify packet_sha256 for every committed examples/dogfood/wave-*-packet.json paired with its wave-*-base-ideas.json in tests/dogfood-self-audit-1.test.js",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/innovate-lock/cli.js",
+        "examples/dogfood/wave-j-packet.json"
+      ],
+      "evidence": "tests/dogfood-self-audit-1.test.js validates schemas for all wave packets but only recomputes packet_sha256 for Wave D packet.json"
+    },
+    {
+      "text": "Add a unified rathor provenance verify --keyring --as-of key-rotation and revocation smoke test to tests/dogfood-self-audit-1.test.js",
+      "sources": [
+        "tools/rathor-cli/cli.js",
+        "tools/provenance/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Wave J tested single-key provenance sign/verify via rathor CLI; keyring rotation and revocation flags on rathor provenance verify are not yet CLI-tested"
+    }
+  ]
+}

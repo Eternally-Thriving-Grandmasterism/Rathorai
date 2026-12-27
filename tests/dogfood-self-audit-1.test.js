@@ -322,6 +322,99 @@ try {
     assert.strictEqual(extra.ok, false, 'extra undocumented subcommand must fail');
   });
 
+
+  test('Wave J (J1): documented flags for rathor sbom and rathor bench match underlying tool --help', () => {
+    function extractFlags(line) {
+      const flags = [];
+      const re = /(--[a-z][a-z0-9-]*)/g;
+      let m;
+      while ((m = re.exec(line)) !== null) flags.push(m[1]);
+      return Array.from(new Set(flags)).sort();
+    }
+    function checkToolFlags(docLine, helpOut) {
+      const docFlags = extractFlags(docLine);
+      const helpFlags = new Set(extractFlags(helpOut));
+      const missing = docFlags.filter((f) => !helpFlags.has(f));
+      return { ok: docFlags.length > 0 && missing.length === 0, missing, docFlags };
+    }
+
+    const docText = fs.readFileSync(path.join(repoRoot, 'docs/integrations/DOGFOOD-SELF-AUDIT.md'), 'utf8');
+    const sbomLine = docText.split(/\r?\n/).find((l) => /^-\s+`rathor sbom\b/.test(l)) || '';
+    const benchLine = docText.split(/\r?\n/).find((l) => /^-\s+`rathor bench\b/.test(l)) || '';
+    const sbomHelp = run(process.execPath, [path.join(repoRoot, 'tools/sbom/generate-sbom.js'), '--help']);
+    const benchHelp = run(process.execPath, [path.join(repoRoot, 'tools/bench/run-bench.js'), '--help']);
+    assert.strictEqual(sbomHelp.status, 0);
+    assert.strictEqual(benchHelp.status, 0);
+
+    const sbRes = checkToolFlags(sbomLine, sbomHelp.stdout);
+    assert.strictEqual(sbRes.ok, true, 'sbom documented flags missing from --help: ' + sbRes.missing.join(', '));
+    const bnRes = checkToolFlags(benchLine, benchHelp.stdout);
+    assert.strictEqual(bnRes.ok, true, 'bench documented flags missing from --help: ' + bnRes.missing.join(', '));
+
+    // Negative self-check: unknown documented flag must fail
+    const bad = checkToolFlags(sbomLine + ' [--bogus-flag]', sbomHelp.stdout);
+    assert.strictEqual(bad.ok, false, 'bogus documented flag must fail');
+    assert.deepStrictEqual(bad.missing, ['--bogus-flag']);
+  });
+
+  test('Wave J (J2): unified rathor provenance keygen -> manifest -> sign -> verify round-trip + tamper detection', () => {
+    const pTmp = path.join(tmpDir, 'prov-roundtrip');
+    const keyDir = path.join(pTmp, 'keys');
+    const relDir = path.join(pTmp, 'release');
+    fs.mkdirSync(relDir, { recursive: true });
+    fs.writeFileSync(path.join(relDir, 'hello.txt'), 'wave-j-provenance-demo\n');
+    const manifestPath = path.join(pTmp, 'manifest.json');
+    const sigPath = path.join(pTmp, 'sig.json');
+
+    const kg = run(process.execPath, [rathorCli, 'provenance', 'keygen', '--out-dir', keyDir, '--key-id', 'wave-j-k1']);
+    assert.strictEqual(kg.status, 0, kg.stderr + kg.stdout);
+    const privPem = path.join(keyDir, 'wave-j-k1.private.pem');
+    const pubPem = path.join(keyDir, 'wave-j-k1.public.pem');
+    assert.ok(fs.existsSync(privPem) && fs.existsSync(pubPem), 'keygen must emit keypair PEMs');
+
+    const mf = run(process.execPath, [rathorCli, 'provenance', 'manifest', relDir, '--out', manifestPath, '--name', 'wave-j-demo', '--version', '1.0.0']);
+    assert.strictEqual(mf.status, 0, mf.stderr + mf.stdout);
+
+    const sg = run(process.execPath, [rathorCli, 'provenance', 'sign', manifestPath, '--private-key', privPem, '--out', sigPath, '--key-id', 'wave-j-k1']);
+    assert.strictEqual(sg.status, 0, sg.stderr + sg.stdout);
+
+    const vfOk = run(process.execPath, [rathorCli, 'provenance', 'verify', manifestPath, '--signature', sigPath, '--base-dir', relDir, '--public-key', pubPem, '--require-signature']);
+    assert.strictEqual(vfOk.status, 0, vfOk.stderr + vfOk.stdout);
+
+    // Tamper release file -> verify MUST fail closed
+    fs.writeFileSync(path.join(relDir, 'hello.txt'), 'tampered\n');
+    const vfBad = run(process.execPath, [rathorCli, 'provenance', 'verify', manifestPath, '--signature', sigPath, '--base-dir', relDir, '--public-key', pubPem, '--require-signature']);
+    assert.notStrictEqual(vfBad.status, 0, 'tampered release file must fail provenance verify');
+  });
+
+  test('Wave J (J3): fuzz_regression_suites engine_record records deterministic per-suite counts and categories', () => {
+    const reportPath = path.join(tmpDir, 'bundle-1', 'dogfood-report.json');
+    const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+    const fuzzStage = report.stages.find((s) => s.name === 'fuzz_regression_suites');
+    assert.ok(fuzzStage && fuzzStage.passed === true, 'fuzz_regression_suites must pass');
+    const er = fuzzStage.engine_record;
+    assert.strictEqual(er.suites_total, 5);
+    assert.strictEqual(er.suites_passed, 5);
+    assert.ok(typeof er.total_cases === 'number' && er.total_cases >= 101, 'expected >= 101 total fuzz cases, got ' + er.total_cases);
+    const provSuite = er.suites.find((s) => s.suite === 'rt_provenance_manifest_v1');
+    assert.ok(provSuite && provSuite.cases >= 46 && provSuite.categories, 'provenance suite must record categories');
+    assert.ok(provSuite.categories.path_escape >= 7, 'path_escape category count recorded');
+    assert.ok(provSuite.categories.build_path_escape >= 4, 'build_path_escape category count recorded');
+    const krSuite = er.suites.find((s) => s.suite === 'rt_keyring_v1');
+    assert.ok(krSuite && krSuite.cases >= 24 && krSuite.categories && krSuite.categories.broken_chain >= 1, 'keyring suite must record categories');
+  });
+
+  test('Wave J (J5): unified rathor bench --check-baseline --json forwards RT-BENCH-REGRESSION-v1 and baseline_runner_profile', () => {
+    const b = run(process.execPath, [rathorCli, 'bench', '--check-baseline', '--max-regression-pct', '100000', '--json']);
+    assert.strictEqual(b.status, 0, b.stderr + b.stdout);
+    const doc = JSON.parse(b.stdout);
+    assert.strictEqual(doc.schema, 'RT-BENCH-v1');
+    assert.ok(doc.regression_check && doc.regression_check.schema === 'RT-BENCH-REGRESSION-v1');
+    assert.strictEqual(doc.regression_check.regression_detected, false);
+    assert.strictEqual(doc.regression_check.determinism.ok, true);
+    assert.strictEqual(doc.regression_check.baseline_runner_profile.provider, 'github-actions');
+  });
+
   console.log('ALL ' + passed + ' WAVE D DOGFOOD TESTS PASSED');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

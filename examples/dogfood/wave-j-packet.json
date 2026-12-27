@@ -1,0 +1,145 @@
+{
+  "schema": "INNOVATE-LOCK-1",
+  "project": "rathorai-wave-j-dogfood",
+  "base_idea_count": 8,
+  "seeds": [
+    {
+      "rank": 1,
+      "title": "audit: Add a unified rathor provenance verify --keyr... × Add unified rathor provenance keygen -> manif...",
+      "summary": "Seed from 2 base ideas: Add a unified rathor provenance verify --keyring --as-of key-rotation and revocation smoke test t... | Add unified rathor provenance keygen -> manifest -> sign -> verify and rathor bench --check-basel.... Shared themes: audit, dogfood, provenance, rathor, smoke, tests, unified.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/provenance/lib.js",
+        "tools/rathor-cli/cli.js"
+      ],
+      "kill_test": "Falsify \"Add a unified rathor provenance verify --keyring --as-of key-rotation and rev...\" and \"Add unified rathor provenance keygen -> manifest -> sign -> verify and rathor...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 2,
+      "title": "assert: Assert documented flags for rathor sbom and r... × Enable strictExtra: true in MCP sbom_audit (t...",
+      "summary": "Seed from 2 base ideas: Assert documented flags for rathor sbom and rathor bench in docs/integrations/DOGFOOD-SELF-AUDIT.... | Enable strictExtra: true in MCP sbom_audit (tools/rathor-mcp/server.js) and assert vendored_sync..... Shared themes: assert, audit, extra, rathor, strict, tools.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "docs/integrations/DOGFOOD-SELF-AUDIT.md",
+        "tools/bench/run-bench.js",
+        "tools/rathor-mcp/server.js",
+        "tools/rathor-mcp/test.js",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Assert documented flags for rathor sbom and rathor bench in docs/integrations...\" and \"Enable strictExtra: true in MCP sbom_audit (tools/rathor-mcp/server.js) and a...\". Look first in \"docs/integrations/DOGFOOD-SELF-AUDIT.md\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 3,
+      "title": "audit: Add a unified rathor fuzz CLI smoke test to t... × Deterministically recompute and verify packet...",
+      "summary": "Seed from 2 base ideas: Add a unified rathor fuzz CLI smoke test to tests/dogfood-self-audit-1.test.js verifying exit 0 a... | Deterministically recompute and verify packet_sha256 for every committed examples/dogfood/wave-*-.... Shared themes: audit, dogfood, tests.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "examples/dogfood/wave-j-packet.json",
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/fuzz/run-fuzz.js",
+        "tools/innovate-lock/cli.js",
+        "tools/rathor-cli/cli.js"
+      ],
+      "kill_test": "Falsify \"Add a unified rathor fuzz CLI smoke test to tests/dogfood-self-audit-1.test.j...\" and \"Deterministically recompute and verify packet_sha256 for every committed exam...\". Look first in \"examples/dogfood/wave-j-packet.json\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    }
+  ],
+  "claim_tier_gate": {
+    "passed": true,
+    "failures": []
+  },
+  "fenca_audit": {
+    "passed": true,
+    "exit_code": 0,
+    "seed_reports": [
+      {
+        "rank": 1,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 2,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 3,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      }
+    ]
+  },
+  "screen_name": {
+    "executed": false,
+    "passed": true,
+    "exit_code": 0,
+    "names": [],
+    "cast": [],
+    "output": "No new candidate names supplied."
+  },
+  "kill_test_log": [
+    {
+      "rank": 1,
+      "title": "audit: Add a unified rathor provenance verify --keyr... × Add unified rathor provenance keygen -> manif...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add a unified rathor provenance verify --keyring --as-of key-rotation and rev...\" and \"Add unified rathor provenance keygen -> manifest -> sign -> verify and rathor...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 2,
+      "title": "assert: Assert documented flags for rathor sbom and r... × Enable strictExtra: true in MCP sbom_audit (t...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Assert documented flags for rathor sbom and rathor bench in docs/integrations...\" and \"Enable strictExtra: true in MCP sbom_audit (tools/rathor-mcp/server.js) and a...\". Look first in \"docs/integrations/DOGFOOD-SELF-AUDIT.md\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 3,
+      "title": "audit: Add a unified rathor fuzz CLI smoke test to t... × Deterministically recompute and verify packet...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add a unified rathor fuzz CLI smoke test to tests/dogfood-self-audit-1.test.j...\" and \"Deterministically recompute and verify packet_sha256 for every committed exam...\". Look first in \"examples/dogfood/wave-j-packet.json\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    }
+  ],
+  "mercy_check": {
+    "required": true,
+    "status": "PENDING",
+    "reviewer": null,
+    "note": "Confirm zero cruelty, zero overclaim, and clean attribution before production."
+  },
+  "recycler_summary": {
+    "carried_forward_count": 8
+  },
+  "passed": true,
+  "failures": [],
+  "packet_sha256": "9cf6145d0d353ba64928d9dde1137aaec7eca5a393eeb9948bc547872690afd6"
+}

@@ -28,7 +28,7 @@ function printHelp() {
     '  rathor dogfood [--out <dir>] [--timestamp <ISO-UTC>] [--sign-key <PEM>] [--key-id <id>] [--no-rust] [--json]',
     '  rathor policy <lint|test|conformance> [...]',
     '  rathor innovate-lock --project <id> --ideas <ideas.json> --out <dir> [...]',
-    '  rathor sbom [--out <file>] [--check] [--check-vendored-sync] [--refresh-vendored-lock [lock.json]]',
+    '  rathor sbom [--out <file>] [--check] [--check-vendored-sync] [--strict-extra] [--refresh-vendored-lock [lock.json]]',
     '  rathor provenance <keygen|manifest|sign|verify> [...]',
     '  rathor bench [--with-rust] [--check-baseline [file]] [--max-regression-pct <N>] [--update-baseline [file] [--from-report <report.json>]] [--out <file>]',
     '  rathor fuzz',

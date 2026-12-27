@@ -400,6 +400,7 @@ function auditThirdPartyLicenses(components, repoRoot, options) {
   // Wave H (H1): strict vendored license lock drift check against Cargo.lock checksums.
   const vendoredSync = {
     checked: Boolean(opts.checkVendoredSync),
+    strict_extra: Boolean(opts.strictExtra),
     ok: true,
     missing_entries: [],
     checksum_mismatches: [],
@@ -437,6 +438,10 @@ function auditThirdPartyLicenses(components, repoRoot, options) {
       if (vendoredSync.checksum_mismatches.length > 0) {
         vendoredSync.ok = false;
         errors.push('vendored license lock drift: ' + vendoredSync.checksum_mismatches.length + ' crate checksum mismatch(es) in cargo-licenses.lock.json: ' + vendoredSync.checksum_mismatches.slice(0, 5).join(', '));
+      }
+      if (opts.strictExtra && vendoredSync.extra_entries.length > 0) {
+        vendoredSync.ok = false;
+        errors.push('vendored license lock drift (--strict-extra): ' + vendoredSync.extra_entries.length + ' orphaned crate(s) in cargo-licenses.lock.json not present in Cargo.lock: ' + vendoredSync.extra_entries.slice(0, 5).join(', '));
       }
     }
   }
@@ -657,7 +662,7 @@ function auditAndBuildSbom(repoRoot, options) {
   }
 
   // Wave F (F2): third-party dependency license metadata + deny.toml cross-check.
-  const thirdPartyAudit = auditThirdPartyLicenses(components, repoRoot, { cargoHome: opts.cargoHome, vendoredLicensesPath: opts.vendoredLicensesPath, disableVendoredLicenses: opts.disableVendoredLicenses, cargoMetadata: opts.cargoMetadata, useCargoMetadata: opts.useCargoMetadata, checkVendoredSync: Boolean(opts.checkVendoredSync) });
+  const thirdPartyAudit = auditThirdPartyLicenses(components, repoRoot, { cargoHome: opts.cargoHome, vendoredLicensesPath: opts.vendoredLicensesPath, disableVendoredLicenses: opts.disableVendoredLicenses, cargoMetadata: opts.cargoMetadata, useCargoMetadata: opts.useCargoMetadata, checkVendoredSync: Boolean(opts.checkVendoredSync), strictExtra: Boolean(opts.strictExtra) });
   errors.push(...thirdPartyAudit.errors);
   for (const comp of components) delete comp._npm_license;
 
@@ -808,6 +813,7 @@ function main(argv) {
   let repoRoot = path.resolve(__dirname, '..', '..');
   let checkOnly = false;
   let checkVendoredSync = false;
+  let strictExtra = false;
   let refreshVendoredPath = null;
   let refreshVendored = false;
   let timestampUtc = null;
@@ -816,10 +822,11 @@ function main(argv) {
     else if (args[i] === '--repo') repoRoot = path.resolve(args[++i]);
     else if (args[i] === '--check') checkOnly = true;
     else if (args[i] === '--check-vendored-sync') checkVendoredSync = true;
+    else if (args[i] === '--strict-extra') strictExtra = true;
     else if (args[i] === '--refresh-vendored-lock') { refreshVendored = true; if (args[i + 1] && !args[i + 1].startsWith('--')) refreshVendoredPath = path.resolve(args[++i]); }
     else if (args[i] === '--timestamp' && args[i + 1]) timestampUtc = args[++i];
     else if (args[i] === '--help' || args[i] === '-h') {
-      console.log('Usage: node tools/sbom/generate-sbom.js [--out <sbom.cdx.json>] [--repo <dir>] [--check] [--check-vendored-sync] [--refresh-vendored-lock [lock.json]]');
+      console.log('Usage: node tools/sbom/generate-sbom.js [--out <sbom.cdx.json>] [--repo <dir>] [--check] [--check-vendored-sync] [--strict-extra] [--refresh-vendored-lock [lock.json]]');
       process.exit(0);
     }
   }
@@ -840,7 +847,7 @@ function main(argv) {
     );
     return;
   }
-  const res = auditAndBuildSbom(repoRoot, { timestampUtc: timestampUtc || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), checkVendoredSync });
+  const res = auditAndBuildSbom(repoRoot, { timestampUtc: timestampUtc || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), checkVendoredSync, strictExtra });
   if (!res.ok) {
     console.error('SBOM AUDIT FAIL:');
     for (const e of res.errors) console.error('  - ' + e);

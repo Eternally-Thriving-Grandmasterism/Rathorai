@@ -35,7 +35,7 @@ Top-level subcommand dispatch in `tools/rathor-cli/cli.js`:
 - `rathor dogfood [--out <dir>] [--sign-key <PEM>] [--no-rust] [--json]`
 - `rathor policy <lint|test|conformance> [...]`
 - `rathor innovate-lock ...`
-- `rathor sbom [--out <file>] [--check] [--check-vendored-sync] [--refresh-vendored-lock [lock.json]]`
+- `rathor sbom [--out <file>] [--check] [--check-vendored-sync] [--strict-extra] [--refresh-vendored-lock [lock.json]]`
 - `rathor provenance <keygen|manifest|sign|verify> [...]`
 - `rathor bench [--with-rust] [--check-baseline <file>] [--max-regression-pct <N>] [--update-baseline [file] [--from-report <report.json>]] [--out <file>]`
 - `rathor fuzz`
@@ -50,3 +50,4 @@ Each dogfooding wave harvests concrete improvement ideas from `Rathorai`'s own c
 - `examples/dogfood/wave-g-base-ideas.json`, `wave-g-packet.json`, `wave-h-recycled-ideas.json` — Wave G (offline checksum-pinned cargo license lock, pinned CI bench `runner_profile`, live `tools/list` README tool-count assertion, 9-stage dogfood doc sync, provenance symlink-dir & URL-encoded path-escape fuzzing)
 - `examples/dogfood/wave-h-base-ideas.json`, `wave-h-packet.json`, `wave-i-recycled-ideas.json` — Wave H (strict SBOM vendored-lock drift check, build-time provenance symlink fail-closed, live dogfood doc stage-count gate, `--update-baseline` CLI helper, MCP `sbom_audit` third-party license provenance)
 - `examples/dogfood/wave-i-base-ideas.json`, `wave-i-packet.json`, `wave-j-recycled-ideas.json` — Wave I (`--refresh-vendored-lock` CLI helper, build-time provenance symlink fuzzing in `run-fuzz.js`, full wave packet/ledger schema validation, deterministic dogfood SBOM provenance in `engine_record`, live `rathor --help` CLI subcommand parity gate)
+- `examples/dogfood/wave-j-base-ideas.json`, `wave-j-packet.json`, `wave-k-recycled-ideas.json` — Wave J (CLI flag parity gate for `sbom`/`bench`, unified `rathor provenance` round-trip test, deterministic fuzz suite totals/categories in dogfood `engine_record`, SBOM `--strict-extra` orphaned-lock guard, unified `rathor bench --check-baseline --json` smoke test)

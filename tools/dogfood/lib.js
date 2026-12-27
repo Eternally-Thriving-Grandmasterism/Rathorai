@@ -301,7 +301,7 @@ function stageCouncilAdmissionVote(repoRoot, timestampUtc, opts) {
 }
 
 function stageSbomAudit(repoRoot, timestampUtc) {
-  const res = auditAndBuildSbom(repoRoot, { timestampUtc, checkVendoredSync: true });
+  const res = auditAndBuildSbom(repoRoot, { timestampUtc, checkVendoredSync: true, strictExtra: true });
   const tp = res.third_party_license_audit || {};
   const passed = res.ok && res.component_count > 0;
   return {
@@ -436,7 +436,17 @@ function stageFuzzRegressionSuites() {
         Object.assign(summary, { cases: r.cases, recovered: r.recovered === true });
       } else {
         ok = r.control_ok === true && r.cases > 0 && r.rejected === r.cases && r.panics === 0;
-        Object.assign(summary, { cases: r.cases, rejected: r.rejected, panics: r.panics, control_ok: r.control_ok === true });
+        const sortedCats = {};
+        if (r.categories && typeof r.categories === 'object') {
+          for (const ck of Object.keys(r.categories).sort()) sortedCats[ck] = r.categories[ck];
+        }
+        Object.assign(summary, {
+          cases: r.cases,
+          rejected: r.rejected,
+          panics: r.panics,
+          control_ok: r.control_ok === true,
+          categories: sortedCats,
+        });
       }
       rec = Object.assign(summary, { passed: Boolean(ok) });
     } catch (e) {
@@ -453,6 +463,7 @@ function stageFuzzRegressionSuites() {
     engine_record: {
       suites_total: results.length,
       suites_passed: results.filter((r) => r.passed).length,
+      total_cases: results.reduce((acc, s) => acc + (typeof s.cases === 'number' ? s.cases : 0), 0),
       suites: results,
     },
   };
