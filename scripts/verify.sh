@@ -87,6 +87,9 @@ run_check "Port 1 — Court sign-off check & public claim-lock wording tests" \
 run_check "Foundation — Node test runner with quarantine (every tests/*.test.js, tests/QUARANTINE.md)" \
   node tests/run-node-tests.js
 
+run_check "Foundation — Documentation internal-link & TOML integrity (scripts/validate-docs.py)" \
+  python3 scripts/validate-docs.py
+
 echo "========================================================================"
 echo "  VERIFICATION SUMMARY"
 echo "========================================================================"
