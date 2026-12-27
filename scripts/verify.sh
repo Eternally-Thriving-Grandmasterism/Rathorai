@@ -75,6 +75,9 @@ run_check "Wave C — Offline CycloneDX 1.5 SBOM & lockfile audit" \
 run_check "Wave C — Signed provenance & caller-held Ed25519 key lifecycle" \
   node tests/provenance-and-key-lifecycle-1.test.js
 
+run_check "Wave D — Dogfood self-governance loop (rathor dogfood + unified CLI tests)" \
+  bash -c './scripts/dogfood.sh && node tests/dogfood-self-audit-1.test.js'
+
 run_check "Claim-discipline & secrets sweep + unit tests" \
   bash -c 'node scripts/claim-and-secrets-sweep.js && node tests/claim-and-secrets-sweep-1.test.js'
 

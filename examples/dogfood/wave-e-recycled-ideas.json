@@ -1,0 +1,70 @@
+{
+  "schema": "INNOVATE-RECYCLER-LEDGER-1",
+  "base_ideas": [
+    {
+      "text": "Build make dogfood, scripts/dogfood.sh, and rathor dogfood self-governance loop emitting a chained RT-RECEIPT-v1 bundle verified by rathor verify",
+      "sources": [
+        "Makefile",
+        "scripts/verify.sh",
+        "tools/rathor-cli/verify.js"
+      ],
+      "evidence": "Phase 1 dogfood run showed all Wave A-C tools run in isolation without a unified self-audit receipt chain"
+    },
+    {
+      "text": "Unify rathor top-level CLI subcommand dispatch across verify, policy, dogfood, sbom, provenance, innovate-lock, bench, and fuzz",
+      "sources": [
+        "tools/rathor-cli/cli.js",
+        "tools/adapter-sdk/cli.js",
+        "tools/provenance/cli.js"
+      ],
+      "evidence": "Phase 1 dogfood run showed tools/rathor-cli/cli.js only accepts verify, forcing users to invoke 7 separate script paths"
+    },
+    {
+      "text": "Add --help, custom proposal flags (--proposal-title, --proposal-summary, --proposal-id), and --json output to council_simulator for live self-audit deliberation",
+      "sources": [
+        "crates/council/src/bin/council_simulator.rs"
+      ],
+      "evidence": "Phase 1 dogfood run showed council_simulator --help ignored --help and only ran hardcoded good/bad examples"
+    },
+    {
+      "text": "Add --help support to fenca_audit and record the legacy 0.999999 marker flagged in DUAL_REPO_SOFT_FEEDBACK_CONTRACT.md during repo-wide FENCA dogfooding",
+      "sources": [
+        "crates/fenca/src/bin/fenca_audit.rs",
+        "crates/mercy_tolc_operator_algebra/DUAL_REPO_SOFT_FEEDBACK_CONTRACT.md"
+      ],
+      "evidence": "Phase 1 FENCA audit over 37 markdown docs passed 36 and flagged 1 legacy marker (0.999999) in DUAL_REPO_SOFT_FEEDBACK_CONTRACT.md; fenca_audit --help exited 2"
+    },
+    {
+      "text": "Extend RT-RECEIPT-v1 schema and verifier with rathor-dogfood source so self-governance stages chain natively with council and foundry-adapter receipts",
+      "sources": [
+        "docs/integrations/rt-receipt-v1.schema.json",
+        "tools/rathor-cli/verify.js"
+      ],
+      "evidence": "Phase 1 schema inspection showed VALID_SOURCES omitted a dedicated self-audit source"
+    },
+    {
+      "text": "Add differential fuzz corpus for malformed RT-KEYRING-v1 JSON, expired keys, and revoked key chains in tools/fuzz",
+      "sources": [
+        "tools/fuzz/run-fuzz.js",
+        "tools/rathor-cli/verify.js"
+      ],
+      "evidence": "Phase 1 fuzz audit showed 3 suites (policy JSON, receipt mutations, MCP framing) with no keyring fuzz corpus yet"
+    },
+    {
+      "text": "Expose dogfood_audit and sbom_audit tools in tools/rathor-mcp/server.js for IDE agent self-verification",
+      "sources": [
+        "tools/rathor-mcp/server.js"
+      ],
+      "evidence": "Phase 1 MCP inspection showed 7 tools without self-audit or SBOM inspection"
+    },
+    {
+      "text": "Add optional baseline regression threshold check to tools/bench/run-bench.js against tools/bench/baseline.json",
+      "sources": [
+        "tools/bench/run-bench.js",
+        "tools/bench/baseline.json"
+      ],
+      "evidence": "Phase 1 bench run achieved 39.7k eval ops/s and N=10 determinism without automated delta comparison against baseline.json"
+    }
+  ],
+  "recycled_count": 8
+}

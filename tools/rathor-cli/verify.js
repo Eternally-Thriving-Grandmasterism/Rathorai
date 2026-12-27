@@ -19,6 +19,7 @@ const VALID_SOURCES = new Set([
   'mercy-demo-harness',
   'lattice-conductor-v14',
   'council',
+  'rathor-dogfood',
 ]);
 const VALID_VERDICTS = new Set([
   'ALLOW', 'REVIEW', 'DENY',

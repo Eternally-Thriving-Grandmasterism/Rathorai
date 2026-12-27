@@ -1,0 +1,144 @@
+{
+  "schema": "INNOVATE-LOCK-1",
+  "project": "rathorai-wave-d-dogfood",
+  "base_idea_count": 9,
+  "seeds": [
+    {
+      "rank": 1,
+      "title": "dogfood: Build make dogfood, scripts/dogfood.sh, and r... × Extend RT-RECEIPT-v1 schema and verifier with...",
+      "summary": "Seed from 2 base ideas: Build make dogfood, scripts/dogfood.sh, and rathor dogfood self-governance loop emitting a chaine... | Extend RT-RECEIPT-v1 schema and verifier with rathor-dogfood source so self-governance stages cha.... Shared themes: dogfood, governance, rathor, receipt.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "Makefile",
+        "docs/integrations/rt-receipt-v1.schema.json",
+        "scripts/verify.sh",
+        "tools/rathor-cli/verify.js"
+      ],
+      "kill_test": "Falsify \"Build make dogfood, scripts/dogfood.sh, and rathor dogfood self-governance lo...\" and \"Extend RT-RECEIPT-v1 schema and verifier with rathor-dogfood source so self-g...\". Look first in \"Makefile\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 2,
+      "title": "check: Add optional baseline regression threshold ch... × Cross-check deny.toml allowed licenses agains...",
+      "summary": "Seed from 2 base ideas: Add optional baseline regression threshold check to tools/bench/run-bench.js against tools/bench/... | Cross-check deny.toml allowed licenses against Cargo.lock crates inside tools/sbom/generate-sbom.js. Shared themes: check, tools.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "deny.toml",
+        "tools/bench/baseline.json",
+        "tools/bench/run-bench.js",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Add optional baseline regression threshold check to tools/bench/run-bench.js ...\" and \"Cross-check deny.toml allowed licenses against Cargo.lock crates inside tools...\". Look first in \"deny.toml\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 3,
+      "title": "dogfood: Expose dogfood_audit and sbom_audit tools in ... × Unify rathor top-level CLI subcommand dispatc...",
+      "summary": "Seed from 2 base ideas: Expose dogfood_audit and sbom_audit tools in tools/rathor-mcp/server.js for IDE agent self-verifi... | Unify rathor top-level CLI subcommand dispatch across verify, policy, dogfood, sbom, provenance, .... Shared themes: dogfood, rathor.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tools/adapter-sdk/cli.js",
+        "tools/provenance/cli.js",
+        "tools/rathor-cli/cli.js",
+        "tools/rathor-mcp/server.js"
+      ],
+      "kill_test": "Falsify \"Expose dogfood_audit and sbom_audit tools in tools/rathor-mcp/server.js for I...\" and \"Unify rathor top-level CLI subcommand dispatch across verify, policy, dogfood...\". Look first in \"tools/adapter-sdk/cli.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    }
+  ],
+  "claim_tier_gate": {
+    "passed": true,
+    "failures": []
+  },
+  "fenca_audit": {
+    "passed": true,
+    "exit_code": 0,
+    "seed_reports": [
+      {
+        "rank": 1,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 2,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 3,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      }
+    ]
+  },
+  "screen_name": {
+    "executed": false,
+    "passed": true,
+    "exit_code": 0,
+    "names": [],
+    "cast": [],
+    "output": "No new candidate names supplied."
+  },
+  "kill_test_log": [
+    {
+      "rank": 1,
+      "title": "dogfood: Build make dogfood, scripts/dogfood.sh, and r... × Extend RT-RECEIPT-v1 schema and verifier with...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Build make dogfood, scripts/dogfood.sh, and rathor dogfood self-governance lo...\" and \"Extend RT-RECEIPT-v1 schema and verifier with rathor-dogfood source so self-g...\". Look first in \"Makefile\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 2,
+      "title": "check: Add optional baseline regression threshold ch... × Cross-check deny.toml allowed licenses agains...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add optional baseline regression threshold check to tools/bench/run-bench.js ...\" and \"Cross-check deny.toml allowed licenses against Cargo.lock crates inside tools...\". Look first in \"deny.toml\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 3,
+      "title": "dogfood: Expose dogfood_audit and sbom_audit tools in ... × Unify rathor top-level CLI subcommand dispatc...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Expose dogfood_audit and sbom_audit tools in tools/rathor-mcp/server.js for I...\" and \"Unify rathor top-level CLI subcommand dispatch across verify, policy, dogfood...\". Look first in \"tools/adapter-sdk/cli.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    }
+  ],
+  "mercy_check": {
+    "required": true,
+    "status": "PASS",
+    "reviewer": null,
+    "note": "Confirm zero cruelty, zero overclaim, and clean attribution before production."
+  },
+  "recycler_summary": {
+    "carried_forward_count": 8
+  },
+  "passed": true,
+  "failures": [],
+  "packet_sha256": "582445a6e771c084890dc8543da4b03e1404c597e02e0e60a6efd0e8ee11e805"
+}

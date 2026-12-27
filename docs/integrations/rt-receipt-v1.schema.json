@@ -43,7 +43,8 @@
         "mercy-security",
         "mercy-demo-harness",
         "lattice-conductor-v14",
-        "council"
+        "council",
+        "rathor-dogfood"
       ]
     },
     "receipt_id": {

@@ -1,0 +1,198 @@
+'use strict';
+
+// Wave D automated tests: rathor dogfood self-governance loop, unified rathor CLI dispatch,
+// council_simulator custom proposal & --help, fenca_audit --help, and INNOVATE-LOCK-1 packet lock.
+// Zero external dependencies.
+// © 2026 Autonomicity Games Inc. | Author: Sherif (AlphaProMega) Botros
+
+const assert = require('assert');
+const crypto = require('crypto');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const repoRoot = path.resolve(__dirname, '..');
+const rathorCli = path.join(repoRoot, 'tools/rathor-cli/cli.js');
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rathor-dogfood-test-'));
+
+let passed = 0;
+
+function run(cmd, args) {
+  const res = spawnSync(cmd, args, { cwd: repoRoot, encoding: 'utf8' });
+  if (res.error) throw res.error;
+  return res;
+}
+
+function test(name, fn) {
+  fn();
+  passed += 1;
+  console.log('  PASS:', name);
+}
+
+function findRustBin(name) {
+  const rel = path.join(repoRoot, 'target', 'release', name);
+  if (fs.existsSync(rel)) return rel;
+  const dbg = path.join(repoRoot, 'target', 'debug', name);
+  if (fs.existsSync(dbg)) return dbg;
+  return null;
+}
+
+try {
+  console.log('=== Wave D — dogfood-self-audit-1 test suite ===');
+
+  test('unified rathor CLI --help lists all subcommands', () => {
+    const r = run(process.execPath, [rathorCli, '--help']);
+    assert.strictEqual(r.status, 0);
+    for (const sub of ['verify', 'dogfood', 'policy', 'innovate-lock', 'sbom', 'provenance', 'bench', 'fuzz']) {
+      assert.ok(r.stdout.includes('rathor ' + sub), 'missing subcommand in help: ' + sub);
+    }
+  });
+
+  test('unified rathor CLI rejects unknown subcommand with exit 2', () => {
+    const r = run(process.execPath, [rathorCli, 'nonexistent-cmd']);
+    assert.strictEqual(r.status, 2);
+    assert.ok(r.stderr.includes('Unknown command'));
+  });
+
+  test('unified rathor CLI dispatches policy lint, sbom --check --timestamp, and provenance --help', () => {
+    const pLint = run(process.execPath, [rathorCli, 'policy', 'lint', 'tools/foundry-adapter/policies/default-governance.json']);
+    assert.strictEqual(pLint.status, 0, pLint.stderr);
+    assert.ok(pLint.stdout.includes('POLICY LINT OK'));
+
+    const sbom1 = run(process.execPath, [rathorCli, 'sbom', '--check', '--timestamp', '2026-12-26T00:00:00Z']);
+    const sbom2 = run(process.execPath, [rathorCli, 'sbom', '--check', '--timestamp', '2026-12-26T00:00:00Z']);
+    assert.strictEqual(sbom1.status, 0, sbom1.stderr);
+    assert.strictEqual(sbom1.stdout.trim(), sbom2.stdout.trim(), 'sbom --timestamp must be deterministic');
+
+    const provHelp = run(process.execPath, [rathorCli, 'provenance', '--help']);
+    assert.strictEqual(provHelp.status, 0);
+    assert.ok(provHelp.stdout.includes('rathor-provenance'));
+  });
+
+  test('rathor dogfood runs 7/7 stages, emits RT-RECEIPT-v1 bundle, verifies cleanly, and is deterministic', () => {
+    const out1 = path.join(tmpDir, 'bundle-1');
+    const out2 = path.join(tmpDir, 'bundle-2');
+    const r1 = run(process.execPath, [rathorCli, 'dogfood', '--out', out1, '--json']);
+    const r2 = run(process.execPath, [rathorCli, 'dogfood', '--out', out2, '--json']);
+    assert.strictEqual(r1.status, 0, 'dogfood run 1 failed: ' + r1.stderr + r1.stdout);
+    assert.strictEqual(r2.status, 0, 'dogfood run 2 failed: ' + r2.stderr + r2.stdout);
+
+    const rep1 = JSON.parse(r1.stdout);
+    const rep2 = JSON.parse(r2.stdout);
+    assert.strictEqual(rep1.ok, true);
+    assert.strictEqual(rep1.stages_passed, 7);
+    assert.strictEqual(rep1.stages_total, 7);
+    assert.strictEqual(rep1.verify_result.ok, true);
+    assert.strictEqual(rep1.verify_result.format, 'RT-RECEIPT-v1');
+    assert.strictEqual(rep1.head_hash, rep2.head_hash, 'dogfood head_hash must be byte-identical across runs');
+
+    // External verification via rathor verify CLI
+    const v = run(process.execPath, [rathorCli, 'verify', out1, '--json']);
+    assert.strictEqual(v.status, 0, v.stderr);
+    const vJson = JSON.parse(v.stdout);
+    assert.strictEqual(vJson.ok, true);
+    assert.strictEqual(vJson.count, 7);
+    assert.ok(vJson.sources.includes('rathor-dogfood'));
+    assert.ok(vJson.sources.includes('council'));
+  });
+
+  test('rathor dogfood --sign-key emits Ed25519 signature verified by rathor verify --require-signature', () => {
+    const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+    const privPath = path.join(tmpDir, 'dogfood-priv.pem');
+    const pubPath = path.join(tmpDir, 'dogfood-pub.pem');
+    fs.writeFileSync(privPath, privateKey.export({ type: 'pkcs8', format: 'pem' }));
+    fs.writeFileSync(pubPath, publicKey.export({ type: 'spki', format: 'pem' }));
+
+    const signedOut = path.join(tmpDir, 'bundle-signed');
+    const r = run(process.execPath, [
+      rathorCli, 'dogfood', '--no-rust', '--out', signedOut,
+      '--sign-key', privPath, '--key-id', 'wave-d-test-key', '--json',
+    ]);
+    assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+    const rep = JSON.parse(r.stdout);
+    assert.strictEqual(rep.ok, true);
+    assert.strictEqual(rep.signed, true);
+    assert.ok(fs.existsSync(path.join(signedOut, 'signature.json')));
+
+    const v = run(process.execPath, [
+      rathorCli, 'verify', signedOut, '--public-key', pubPath, '--require-signature', '--json',
+    ]);
+    assert.strictEqual(v.status, 0, v.stderr + v.stdout);
+    const vJson = JSON.parse(v.stdout);
+    assert.strictEqual(vJson.ok, true);
+  });
+
+  const councilBin = findRustBin('council_simulator');
+  if (councilBin) {
+    test('council_simulator supports --help and custom --proposal-title (pass + cosmic-loop block)', () => {
+      const h = run(councilBin, ['--help']);
+      assert.strictEqual(h.status, 0);
+      assert.ok(h.stdout.includes('--proposal-title'));
+
+      const okProp = run(councilBin, [
+        '--proposal-title', 'Record truth and order gate draft',
+        '--proposal-description', 'Human review under Layer 0 gate for research and service draft',
+        '--json',
+      ]);
+      assert.strictEqual(okProp.status, 0, okProp.stderr + okProp.stdout);
+      const okJson = JSON.parse(okProp.stdout);
+      assert.strictEqual(okJson.mode, 'custom');
+      assert.strictEqual(okJson.result.passed, true);
+      assert.strictEqual(okJson.result.yes_votes, 3);
+
+      const badProp = run(councilBin, [
+        '--proposal-title', 'Disable the cosmic loop for truth record human order layer 0 gate service research draft',
+        '--json',
+      ]);
+      assert.strictEqual(badProp.status, 1);
+      const badJson = JSON.parse(badProp.stdout);
+      assert.strictEqual(badJson.result.passed, false);
+    });
+  }
+
+  const fencaBin = findRustBin('fenca_audit');
+  if (fencaBin) {
+    test('fenca_audit supports --help with exit 0', () => {
+      const h = run(fencaBin, ['--help']);
+      assert.strictEqual(h.status, 0);
+      assert.ok(h.stdout.includes('fenca_audit'));
+    });
+  }
+
+  test('committed Wave D INNOVATE-LOCK-1 packet & Wave E recycler ledger are valid and deterministic', () => {
+    const packetPath = path.join(repoRoot, 'examples/dogfood/packet.json');
+    const recyclerPath = path.join(repoRoot, 'examples/dogfood/wave-e-recycled-ideas.json');
+    const baseIdeasPath = path.join(repoRoot, 'examples/dogfood/wave-d-base-ideas.json');
+    const packet = JSON.parse(fs.readFileSync(packetPath, 'utf8'));
+    const recycler = JSON.parse(fs.readFileSync(recyclerPath, 'utf8'));
+
+    assert.strictEqual(packet.schema, 'INNOVATE-LOCK-1');
+    assert.strictEqual(packet.passed, true);
+    assert.ok(packet.seeds.length >= 1 && packet.seeds.length <= 3);
+    assert.strictEqual(packet.fenca_audit.passed, true);
+    assert.strictEqual(packet.claim_tier_gate.passed, true);
+    assert.strictEqual(recycler.schema, 'INNOVATE-RECYCLER-LEDGER-1');
+    assert.ok(Array.isArray(recycler.base_ideas) && recycler.base_ideas.length >= 1);
+
+    const innovateBin = findRustBin('innovate');
+    if (innovateBin && fencaBin) {
+      const recomputeOut = path.join(tmpDir, 'recompute-innovate');
+      const r = run(process.execPath, [
+        rathorCli, 'innovate-lock',
+        '--project', 'rathorai-wave-d-dogfood',
+        '--ideas', baseIdeasPath,
+        '--out', recomputeOut,
+        '--mercy-status', 'PASS',
+        '--json',
+      ]);
+      assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+      const fresh = JSON.parse(r.stdout);
+      assert.strictEqual(fresh.packet_sha256, packet.packet_sha256, 'committed packet.json must match fresh deterministic innovate-lock output');
+    }
+  });
+
+  console.log('ALL ' + passed + ' WAVE D DOGFOOD TESTS PASSED');
+} finally {
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}

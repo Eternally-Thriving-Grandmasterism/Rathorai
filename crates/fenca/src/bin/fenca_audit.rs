@@ -66,6 +66,10 @@ fn json_score(score: f64) -> String {
 
 fn main() -> ExitCode {
     let paths: Vec<String> = env::args().skip(1).collect();
+    if paths.iter().any(|a| a == "--help" || a == "-h") {
+        println!("fenca_audit — FENCA deterministic content audit CLI\n\nUsage:\n  fenca_audit <file1> [file2 ...]\n  fenca_audit --help");
+        return ExitCode::from(0);
+    }
     if paths.is_empty() {
         eprintln!("missing input: no files to audit");
         return ExitCode::from(2);

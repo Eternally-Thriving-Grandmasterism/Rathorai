@@ -38,6 +38,10 @@ jobs:
           cargo build --workspace --bins --locked
           node tests/rathor-verify-receipt-v1.test.js
           node tests/innovate-lock-1.test.js
+      - name: Wave D self-governance dogfood loop (RATHORAI-DOGFOOD-1)
+        run: |
+          ./scripts/dogfood.sh
+          node tests/dogfood-self-audit-1.test.js
       - name: Wave C benchmark report (non-blocking)
         continue-on-error: true
         run: node tools/bench/run-bench.js --with-rust --out /tmp/rathorai-bench-report.json
@@ -72,6 +76,8 @@ jobs:
           node tools/sbom/generate-sbom.js --out /tmp/rathorai-sbom.cdx.json
           node tests/sbom-generator-1.test.js
           node tests/provenance-and-key-lifecycle-1.test.js
+          node tools/rathor-cli/cli.js dogfood --no-rust --out /tmp/ci-dogfood-node
+          node tools/rathor-cli/cli.js verify /tmp/ci-dogfood-node
       - name: Claim-discipline & secrets sweep unit tests
         run: node tests/claim-and-secrets-sweep-1.test.js
 

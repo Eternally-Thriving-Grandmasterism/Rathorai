@@ -1,4 +1,4 @@
-.PHONY: demo verify offline-bundle adapter-conformance bench fuzz sbom
+.PHONY: demo verify offline-bundle adapter-conformance bench fuzz sbom dogfood
 
 demo:
 	./scripts/demo-all.sh
@@ -25,3 +25,6 @@ fuzz:
 
 sbom:
 	node tools/sbom/generate-sbom.js --out /tmp/rathorai-sbom.cdx.json
+
+dogfood:
+	./scripts/dogfood.sh

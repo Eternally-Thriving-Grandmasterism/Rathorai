@@ -205,16 +205,18 @@ function main(argv) {
   let outPath = null;
   let repoRoot = path.resolve(__dirname, '..', '..');
   let checkOnly = false;
+  let timestampUtc = null;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--out' || args[i] === '-o') outPath = args[++i];
     else if (args[i] === '--repo') repoRoot = path.resolve(args[++i]);
     else if (args[i] === '--check') checkOnly = true;
+    else if (args[i] === '--timestamp' && args[i + 1]) timestampUtc = args[++i];
     else if (args[i] === '--help' || args[i] === '-h') {
       console.log('Usage: node tools/sbom/generate-sbom.js [--out <sbom.cdx.json>] [--repo <dir>] [--check]');
       process.exit(0);
     }
   }
-  const res = auditAndBuildSbom(repoRoot, { timestampUtc: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') });
+  const res = auditAndBuildSbom(repoRoot, { timestampUtc: timestampUtc || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') });
   if (!res.ok) {
     console.error('SBOM AUDIT FAIL:');
     for (const e of res.errors) console.error('  - ' + e);
