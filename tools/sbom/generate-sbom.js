@@ -397,14 +397,62 @@ function auditThirdPartyLicenses(components, repoRoot, options) {
     comp.properties.push({ name: 'rathor:license_source', value: source });
     deps.push({ ecosystem: eco, name: comp.name, version: comp.version, license, license_source: source, status });
   }
+  // Wave H (H1): strict vendored license lock drift check against Cargo.lock checksums.
+  const vendoredSync = {
+    checked: Boolean(opts.checkVendoredSync),
+    ok: true,
+    missing_entries: [],
+    checksum_mismatches: [],
+    extra_entries: [],
+  };
+  if (opts.checkVendoredSync) {
+    if (!vendored.found) {
+      vendoredSync.ok = false;
+      errors.push('vendored license lock missing (expected tools/sbom/cargo-licenses.lock.json under --check-vendored-sync)');
+    } else {
+      const seenCargoKeys = new Set();
+      for (const comp of components) {
+        const eco = (comp.properties.find((p) => p.name === 'rathor:ecosystem') || {}).value;
+        const isWs = comp.properties.some((p) => p.name === 'rathor:workspace_member' && p.value === 'true');
+        if (eco !== 'cargo' || isWs) continue;
+        const key = comp.name + '@' + comp.version;
+        seenCargoKeys.add(key);
+        const compSha = (Array.isArray(comp.hashes) && comp.hashes.find((h) => h && h.alg === 'SHA-256') || {}).content || null;
+        const vent = vendored.crates[key];
+        if (!vent || typeof vent.license !== 'string' || !vent.license.trim()) {
+          vendoredSync.missing_entries.push(key);
+        } else if (compSha && vent.checksum !== compSha) {
+          vendoredSync.checksum_mismatches.push(key);
+        }
+      }
+      for (const vKey of Object.keys(vendored.crates).sort()) {
+        if (!seenCargoKeys.has(vKey)) vendoredSync.extra_entries.push(vKey);
+      }
+      vendoredSync.missing_entries.sort();
+      vendoredSync.checksum_mismatches.sort();
+      if (vendoredSync.missing_entries.length > 0) {
+        vendoredSync.ok = false;
+        errors.push('vendored license lock drift: ' + vendoredSync.missing_entries.length + ' Cargo.lock crate(s) missing from cargo-licenses.lock.json: ' + vendoredSync.missing_entries.slice(0, 5).join(', '));
+      }
+      if (vendoredSync.checksum_mismatches.length > 0) {
+        vendoredSync.ok = false;
+        errors.push('vendored license lock drift: ' + vendoredSync.checksum_mismatches.length + ' crate checksum mismatch(es) in cargo-licenses.lock.json: ' + vendoredSync.checksum_mismatches.slice(0, 5).join(', '));
+      }
+    }
+  }
+
   const count = (st) => deps.filter((d) => d.status === st).length;
+  const rawSources = deps.reduce((acc, d) => { acc[d.license_source] = (acc[d.license_source] || 0) + 1; return acc; }, {});
+  const sortedSources = {};
+  for (const k of Object.keys(rawSources).sort()) sortedSources[k] = rawSources[k];
   return {
     checked: true,
     ok: errors.length === 0,
     errors,
     cargo_registry_cache_found: roots.length > 0,
     vendored_license_lock_found: vendored.found,
-    license_sources: deps.reduce((acc, d) => { acc[d.license_source] = (acc[d.license_source] || 0) + 1; return acc; }, {}),
+    vendored_sync: vendoredSync,
+    license_sources: sortedSources,
     dependencies: deps,
     dependency_count: deps.length,
     allowed_count: count('allowed') + count('allowed_by_exception'),
@@ -609,7 +657,7 @@ function auditAndBuildSbom(repoRoot, options) {
   }
 
   // Wave F (F2): third-party dependency license metadata + deny.toml cross-check.
-  const thirdPartyAudit = auditThirdPartyLicenses(components, repoRoot, { cargoHome: opts.cargoHome, vendoredLicensesPath: opts.vendoredLicensesPath, disableVendoredLicenses: opts.disableVendoredLicenses, cargoMetadata: opts.cargoMetadata, useCargoMetadata: opts.useCargoMetadata });
+  const thirdPartyAudit = auditThirdPartyLicenses(components, repoRoot, { cargoHome: opts.cargoHome, vendoredLicensesPath: opts.vendoredLicensesPath, disableVendoredLicenses: opts.disableVendoredLicenses, cargoMetadata: opts.cargoMetadata, useCargoMetadata: opts.useCargoMetadata, checkVendoredSync: Boolean(opts.checkVendoredSync) });
   errors.push(...thirdPartyAudit.errors);
   for (const comp of components) delete comp._npm_license;
 
@@ -664,18 +712,20 @@ function main(argv) {
   let outPath = null;
   let repoRoot = path.resolve(__dirname, '..', '..');
   let checkOnly = false;
+  let checkVendoredSync = false;
   let timestampUtc = null;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--out' || args[i] === '-o') outPath = args[++i];
     else if (args[i] === '--repo') repoRoot = path.resolve(args[++i]);
     else if (args[i] === '--check') checkOnly = true;
+    else if (args[i] === '--check-vendored-sync') checkVendoredSync = true;
     else if (args[i] === '--timestamp' && args[i + 1]) timestampUtc = args[++i];
     else if (args[i] === '--help' || args[i] === '-h') {
-      console.log('Usage: node tools/sbom/generate-sbom.js [--out <sbom.cdx.json>] [--repo <dir>] [--check]');
+      console.log('Usage: node tools/sbom/generate-sbom.js [--out <sbom.cdx.json>] [--repo <dir>] [--check] [--check-vendored-sync]');
       process.exit(0);
     }
   }
-  const res = auditAndBuildSbom(repoRoot, { timestampUtc: timestampUtc || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') });
+  const res = auditAndBuildSbom(repoRoot, { timestampUtc: timestampUtc || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), checkVendoredSync });
   if (!res.ok) {
     console.error('SBOM AUDIT FAIL:');
     for (const e of res.errors) console.error('  - ' + e);
@@ -713,7 +763,7 @@ function main(argv) {
       ' denied=' + tp.denied_count +
       ' not_in_allow_list=' + tp.not_in_allow_list_count +
       ' unknown=' + tp.unknown_count +
-      ' cargo_registry_cache=' + (tp.cargo_registry_cache_found ? 'present' : 'absent') + ' vendored_lock=' + (tp.vendored_license_lock_found ? 'present' : 'absent')
+      ' cargo_registry_cache=' + (tp.cargo_registry_cache_found ? 'present' : 'absent') + ' vendored_lock=' + (tp.vendored_license_lock_found ? 'present' : 'absent') + (tp.vendored_sync && tp.vendored_sync.checked ? ' vendored_sync=' + (tp.vendored_sync.ok ? 'ok' : 'drift') : '')
     );
   }
   for (const w of res.warnings) console.log('SBOM WARNING: ' + w);

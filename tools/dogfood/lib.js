@@ -301,7 +301,7 @@ function stageCouncilAdmissionVote(repoRoot, timestampUtc, opts) {
 }
 
 function stageSbomAudit(repoRoot, timestampUtc) {
-  const res = auditAndBuildSbom(repoRoot, { timestampUtc });
+  const res = auditAndBuildSbom(repoRoot, { timestampUtc, checkVendoredSync: true });
   const passed = res.ok && res.component_count > 0;
   return {
     name: 'sbom_lockfile_audit',

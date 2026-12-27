@@ -4,7 +4,9 @@
 const assert = require('assert');
 const path = require('path');
 const cp = require('child_process');
-const { runAll, checkDeterminism, compareToBaseline } = require('../tools/bench/run-bench');
+const fs = require('fs');
+const os = require('os');
+const { runAll, checkDeterminism, compareToBaseline, mergeBaselineUpdate } = require('../tools/bench/run-bench');
 
 console.log('=== bench-determinism-1.test.js ===');
 const det = checkDeterminism(10);
@@ -111,4 +113,59 @@ assert.ok(rep.runner_profile && typeof rep.runner_profile.cpu_count === 'number'
 assert.strictEqual(passCmp.baseline_runner_profile.provider, 'github-actions');
 console.log('  PASS  Wave G (G2): pinned CI runner_profile recorded in baseline.json and comparison report');
 
-console.log('\n12 passed, 0 failed');
+
+// Wave H (H4): mergeBaselineUpdate & CLI --update-baseline preserve tolerances while refreshing metrics & runner_profile.
+const incomingCiReport = {
+  schema: 'RT-BENCH-v1',
+  node_version: 'v22.25.0',
+  platform: 'linux-x64',
+  runner_profile: {
+    provider: 'github-actions',
+    runner_label: 'ubuntu-latest',
+    runner_image: 'ubuntu-26.04',
+    runner_image_version: '20261227.1.0',
+    platform: 'linux-x64',
+    node_version: 'v22.25.0',
+    source_run_id: '99999999999',
+    source_commit: 'b'.repeat(40),
+  },
+  determinism: { runs: 10, deterministic: true, head_hash: baseline.determinism.head_hash, unique_hash_count: 1 },
+  benchmarks: {
+    foundry_adapter_evaluate: { iterations: 500, total_ms: 9.5, ops_per_sec: 52631.6 },
+    rt_receipt_v1_verify_10: { iterations: 200, receipts_per_bundle: 10, total_ms: 16.0, ops_per_sec: 12500.0 },
+    mercy_security_scan_rust: { available: false, skipped: true },
+  },
+};
+const merged = mergeBaselineUpdate(baseline, incomingCiReport, { capturedUtc: '2026-12-27T03:00:00Z' });
+assert.deepStrictEqual(merged.tolerances, baseline.tolerances, 'per-metric tolerances must be preserved verbatim');
+assert.strictEqual(merged.benchmarks.foundry_adapter_evaluate.ops_per_sec, 52631.6);
+assert.strictEqual(merged.benchmarks.mercy_security_scan_rust.ops_per_sec, baseline.benchmarks.mercy_security_scan_rust.ops_per_sec, 'skipped Rust metric preserves existing baseline entry');
+assert.strictEqual(merged.runner_profile.source_run_id, '99999999999');
+assert.strictEqual(merged.runner_profile.captured_utc, '2026-12-27T03:00:00Z');
+assert.throws(
+  () => mergeBaselineUpdate(baseline, Object.assign({}, incomingCiReport, { determinism: { runs: 10, deterministic: false, head_hash: null, unique_hash_count: 2 } })),
+  /non-deterministic/
+);
+
+const tmpBenchDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rathor-bench-upd-'));
+try {
+  const tmpBase = path.join(tmpBenchDir, 'baseline.json');
+  const tmpRep = path.join(tmpBenchDir, 'report.json');
+  fs.writeFileSync(tmpBase, JSON.stringify(baseline, null, 2) + '\n');
+  fs.writeFileSync(tmpRep, JSON.stringify(incomingCiReport, null, 2) + '\n');
+  const upd = cp.spawnSync(process.execPath, [
+    path.join(__dirname, '..', 'tools', 'bench', 'run-bench.js'),
+    '--update-baseline', tmpBase,
+    '--from-report', tmpRep,
+    '--captured-utc', '2026-12-27T03:00:00Z',
+    '--json',
+  ], { encoding: 'utf8' });
+  assert.strictEqual(upd.status, 0, upd.stderr);
+  const written = JSON.parse(fs.readFileSync(tmpBase, 'utf8'));
+  assert.deepStrictEqual(written, merged, 'CLI --update-baseline writes deterministic merged baseline');
+} finally {
+  fs.rmSync(tmpBenchDir, { recursive: true, force: true });
+}
+console.log('  PASS  Wave H (H4): --update-baseline refreshes metrics & runner_profile while preserving tolerances');
+
+console.log('\n13 passed, 0 failed');

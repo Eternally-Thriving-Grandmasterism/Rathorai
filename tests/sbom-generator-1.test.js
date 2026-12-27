@@ -324,5 +324,58 @@ test('Wave G (G1): repo third-party audit resolves 100% of dependencies offline 
   }
 });
 
+
+test('Wave H (H1): --check-vendored-sync fails on missing crate, checksum drift, or absent lock file', () => {
+  const fx = makeThirdPartyFixture({ coldCache: true });
+  try {
+    // 1. Absent lock file fails under checkVendoredSync
+    const absent = auditAndBuildSbom(fx.tmp, { cargoHome: fx.cargoHome, checkVendoredSync: true });
+    assert.strictEqual(absent.ok, false);
+    assert.strictEqual(absent.third_party_license_audit.vendored_sync.checked, true);
+    assert.strictEqual(absent.third_party_license_audit.vendored_sync.ok, false);
+    assert.ok(absent.errors.some((e) => e.includes('vendored license lock missing')));
+
+    // 2. Partial lock + checksum mismatch fails with exact diagnostic lists
+    const lockDir = path.join(fx.tmp, 'tools', 'sbom');
+    fs.mkdirSync(lockDir, { recursive: true });
+    fs.writeFileSync(path.join(lockDir, 'cargo-licenses.lock.json'), JSON.stringify({
+      schema: 'RT-CARGO-LICENSES-v1',
+      crate_count: 4,
+      crates: {
+        'dep-allowed@1.0.0': { name: 'dep-allowed', version: '1.0.0', checksum: 'a'.repeat(64), license: 'MIT' },
+        'dep-or@2.0.0': { name: 'dep-or', version: '2.0.0', checksum: 'a'.repeat(64), license: 'Unlicense OR MIT' },
+        'dep-denied@3.0.0': { name: 'dep-denied', version: '3.0.0', checksum: 'f'.repeat(64), license: 'MIT' },
+        'dep-stale@9.9.9': { name: 'dep-stale', version: '9.9.9', checksum: 'b'.repeat(64), license: 'MIT' },
+      },
+    }, null, 2));
+    const drift = auditAndBuildSbom(fx.tmp, { cargoHome: fx.cargoHome, checkVendoredSync: true });
+    assert.strictEqual(drift.ok, false);
+    const vs = drift.third_party_license_audit.vendored_sync;
+    assert.strictEqual(vs.ok, false);
+    assert.deepStrictEqual(vs.missing_entries, ['dep-uncached@4.0.0']);
+    assert.deepStrictEqual(vs.checksum_mismatches, ['dep-denied@3.0.0']);
+    assert.deepStrictEqual(vs.extra_entries, ['dep-stale@9.9.9']);
+    assert.ok(drift.errors.some((e) => e.includes('missing from cargo-licenses.lock.json')));
+    assert.ok(drift.errors.some((e) => e.includes('checksum mismatch(es)')));
+  } finally {
+    fs.rmSync(fx.tmp, { recursive: true, force: true });
+  }
+});
+
+test('Wave H (H1): repo passes --check-vendored-sync via API and CLI with zero drift', () => {
+  const res = auditAndBuildSbom(repoRoot, { timestampUtc: '2026-12-26T00:00:00Z', checkVendoredSync: true });
+  assert.strictEqual(res.ok, true, res.errors.join('; '));
+  assert.strictEqual(res.third_party_license_audit.vendored_sync.checked, true);
+  assert.strictEqual(res.third_party_license_audit.vendored_sync.ok, true);
+  assert.strictEqual(res.third_party_license_audit.vendored_sync.missing_entries.length, 0);
+  assert.strictEqual(res.third_party_license_audit.vendored_sync.checksum_mismatches.length, 0);
+  assert.strictEqual(res.third_party_license_audit.vendored_sync.extra_entries.length, 0);
+
+  const cp = require('child_process');
+  const cli = cp.spawnSync(process.execPath, [path.join(repoRoot, 'tools', 'sbom', 'generate-sbom.js'), '--check', '--check-vendored-sync'], { cwd: repoRoot, encoding: 'utf8' });
+  assert.strictEqual(cli.status, 0, cli.stderr + cli.stdout);
+  assert.ok(cli.stdout.includes('vendored_sync=ok'), cli.stdout);
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

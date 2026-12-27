@@ -222,6 +222,36 @@ try {
       assert.ok(res.errors.some((e) => e.includes('directory component symlink resolves outside base directory')), res.errors.join('; '));
     }
   });
+
+  test('Wave H (H2): buildReleaseManifest fails closed on escaping file/dir symlinks and dangling symlinks', () => {
+    const outside = path.join(tmp, 'h2-outside.txt');
+    fs.writeFileSync(outside, 'secret\n');
+
+    // 1. Escaping file symlink
+    const d1 = path.join(tmp, 'h2-rel-file');
+    fs.mkdirSync(d1, { recursive: true });
+    fs.writeFileSync(path.join(d1, 'ok.txt'), 'ok\n');
+    fs.symlinkSync(outside, path.join(d1, 'escape.txt'));
+    assert.throws(() => prov.buildReleaseManifest(d1), /symlink escaping targetDir/);
+
+    // 2. Escaping directory symlink
+    const d2 = path.join(tmp, 'h2-rel-dir');
+    fs.mkdirSync(d2, { recursive: true });
+    fs.symlinkSync(tmp, path.join(d2, 'extdir'));
+    assert.throws(() => prov.buildReleaseManifest(d2), /symlink escaping targetDir/);
+
+    // 3. Nested escaping directory symlink
+    const d3 = path.join(tmp, 'h2-rel-nested');
+    fs.mkdirSync(path.join(d3, 'sub'), { recursive: true });
+    fs.symlinkSync(tmp, path.join(d3, 'sub', 'extdir'));
+    assert.throws(() => prov.buildReleaseManifest(d3), /symlink escaping targetDir/);
+
+    // 4. Dangling symlink
+    const d4 = path.join(tmp, 'h2-rel-dangling');
+    fs.mkdirSync(d4, { recursive: true });
+    fs.symlinkSync(path.join(tmp, 'does-not-exist.txt'), path.join(d4, 'broken'));
+    assert.throws(() => prov.buildReleaseManifest(d4), /dangling symlink/);
+  });
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

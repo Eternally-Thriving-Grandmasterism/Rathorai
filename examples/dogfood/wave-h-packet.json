@@ -1,0 +1,145 @@
+{
+  "schema": "INNOVATE-LOCK-1",
+  "project": "rathorai-wave-h-dogfood",
+  "base_idea_count": 8,
+  "seeds": [
+    {
+      "rank": 1,
+      "title": "assert: Assert docs/integrations/DOGFOOD-SELF-AUDIT.m... × Assert every CLI subcommand documented in doc...",
+      "summary": "Seed from 2 base ideas: Assert docs/integrations/DOGFOOD-SELF-AUDIT.md stage count and ordered stage names against live t... | Assert every CLI subcommand documented in docs/integrations/DOGFOOD-SELF-AUDIT.md matches live to.... Shared themes: assert, audit, dogfood, integrations, output, tools.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "docs/integrations/DOGFOOD-SELF-AUDIT.md",
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/bench/run-bench.js",
+        "tools/rathor-cli/cli.js"
+      ],
+      "kill_test": "Falsify \"Assert docs/integrations/DOGFOOD-SELF-AUDIT.md stage count and ordered stage ...\" and \"Assert every CLI subcommand documented in docs/integrations/DOGFOOD-SELF-AUDI...\". Look first in \"docs/integrations/DOGFOOD-SELF-AUDIT.md\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 2,
+      "title": "cargo: Add a deterministic --refresh-vendored-lock h... × Enforce strict vendored license lock drift ch...",
+      "summary": "Seed from 2 base ideas: Add a deterministic --refresh-vendored-lock helper to tools/sbom/generate-sbom.js that refreshes ... | Enforce strict vendored license lock drift checking in tools/sbom/generate-sbom.js and tools/dogf.... Shared themes: cargo, checksum, entries, generate.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "Cargo.lock",
+        "tools/dogfood/lib.js",
+        "tools/sbom/cargo-licenses.lock.json",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Add a deterministic --refresh-vendored-lock helper to tools/sbom/generate-sbo...\" and \"Enforce strict vendored license lock drift checking in tools/sbom/generate-sb...\". Look first in \"Cargo.lock\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 3,
+      "title": "audit: Include third_party_license_audit provenance ... × Validate all committed examples/dogfood/wave-...",
+      "summary": "Seed from 2 base ideas: Include third_party_license_audit provenance fields (vendored_license_lock_found, vendored_sync.o... | Validate all committed examples/dogfood/wave-*-packet.json and wave-*-recycled-ideas.json files a.... Shared themes: audit, dogfood.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "examples/dogfood/wave-h-packet.json",
+        "examples/dogfood/wave-i-recycled-ideas.json",
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/dogfood/lib.js",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Include third_party_license_audit provenance fields (vendored_license_lock_fo...\" and \"Validate all committed examples/dogfood/wave-*-packet.json and wave-*-recycle...\". Look first in \"examples/dogfood/wave-h-packet.json\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    }
+  ],
+  "claim_tier_gate": {
+    "passed": true,
+    "failures": []
+  },
+  "fenca_audit": {
+    "passed": true,
+    "exit_code": 0,
+    "seed_reports": [
+      {
+        "rank": 1,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 2,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 3,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      }
+    ]
+  },
+  "screen_name": {
+    "executed": false,
+    "passed": true,
+    "exit_code": 0,
+    "names": [],
+    "cast": [],
+    "output": "No new candidate names supplied."
+  },
+  "kill_test_log": [
+    {
+      "rank": 1,
+      "title": "assert: Assert docs/integrations/DOGFOOD-SELF-AUDIT.m... × Assert every CLI subcommand documented in doc...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Assert docs/integrations/DOGFOOD-SELF-AUDIT.md stage count and ordered stage ...\" and \"Assert every CLI subcommand documented in docs/integrations/DOGFOOD-SELF-AUDI...\". Look first in \"docs/integrations/DOGFOOD-SELF-AUDIT.md\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 2,
+      "title": "cargo: Add a deterministic --refresh-vendored-lock h... × Enforce strict vendored license lock drift ch...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add a deterministic --refresh-vendored-lock helper to tools/sbom/generate-sbo...\" and \"Enforce strict vendored license lock drift checking in tools/sbom/generate-sb...\". Look first in \"Cargo.lock\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 3,
+      "title": "audit: Include third_party_license_audit provenance ... × Validate all committed examples/dogfood/wave-...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Include third_party_license_audit provenance fields (vendored_license_lock_fo...\" and \"Validate all committed examples/dogfood/wave-*-packet.json and wave-*-recycle...\". Look first in \"examples/dogfood/wave-h-packet.json\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    }
+  ],
+  "mercy_check": {
+    "required": true,
+    "status": "PENDING",
+    "reviewer": null,
+    "note": "Confirm zero cruelty, zero overclaim, and clean attribution before production."
+  },
+  "recycler_summary": {
+    "carried_forward_count": 8
+  },
+  "passed": true,
+  "failures": [],
+  "packet_sha256": "4a4cdf3b93f8a2d6a4dc553d7da29a30ed43295c1176cbba3a9d5556a55cee13"
+}

@@ -441,6 +441,12 @@ function runChild(inputBuf, env) {
   ok(!sb.isError && sb.body.ok === true && sb.body.status === 'PASS', 'sbom_audit passes');
   ok(sb.body.component_count === 221 && sb.body.format === 'CycloneDX-1.5', 'sbom_audit returns component counts');
   ok(sb.body.license_audit.checked === true && sb.body.license_audit.workspace_crate_count === 9 && sb.body.license_audit.disallowed_count === 0 && sb.body.license_audit.missing_count === 0, 'sbom_audit returns deny.toml license cross-check counts');
+  var tp = sb.body.third_party_license_audit;
+  ok(tp && tp.checked === true && tp.ok === true && tp.vendored_license_lock_found === true, 'Wave H (H5): sbom_audit exposes vendored_license_lock_found=true');
+  ok(tp.unknown_count === 0 && tp.denied_count === 0 && tp.allowed_count === tp.dependency_count && tp.dependency_count >= 200, 'Wave H (H5): sbom_audit resolves all third-party licenses offline');
+  ok(tp.vendored_sync && tp.vendored_sync.checked === true && tp.vendored_sync.ok === true, 'Wave H (H5): sbom_audit enforces vendored_sync=ok');
+  var srcSum = Object.keys(tp.license_sources || {}).reduce(function (acc, k) { return acc + tp.license_sources[k]; }, 0);
+  ok(tp.license_sources && typeof tp.license_sources === 'object' && srcSum === tp.dependency_count, 'Wave H (H5): sbom_audit license_sources sums to dependency_count (' + srcSum + ')');
   ok(tc('sbom_audit', { repo: '/etc' }).isError, 'sbom_audit rejects unknown arguments');
 })();
 

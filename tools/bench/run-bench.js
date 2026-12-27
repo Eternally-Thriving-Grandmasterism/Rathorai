@@ -273,6 +273,53 @@ function compareToBaseline(report, baseline, maxRegressionPct) {
   };
 }
 
+
+/**
+ * Wave H (H4): Deterministically merge a fresh RT-BENCH-v1 report into an existing
+ * baseline.json while preserving per-metric tolerances verbatim.
+ * Fails closed if the incoming report is invalid or non-deterministic.
+ */
+function mergeBaselineUpdate(existingBaseline, incomingReport, options) {
+  const opts = options || {};
+  if (!incomingReport || incomingReport.schema !== 'RT-BENCH-v1' || !incomingReport.benchmarks) {
+    throw new Error('incoming report must be an RT-BENCH-v1 report');
+  }
+  if (!incomingReport.determinism || incomingReport.determinism.deterministic !== true) {
+    throw new Error('refusing to update baseline from a non-deterministic report');
+  }
+  const prev = existingBaseline && typeof existingBaseline === 'object' ? existingBaseline : {};
+  const prevBench = prev.benchmarks && typeof prev.benchmarks === 'object' ? prev.benchmarks : {};
+  const mergedBench = {};
+  for (const key of ['foundry_adapter_evaluate', 'rt_receipt_v1_verify_10', 'mercy_security_scan_rust']) {
+    const inc = incomingReport.benchmarks[key];
+    if (inc && typeof inc.ops_per_sec === 'number') {
+      mergedBench[key] = JSON.parse(JSON.stringify(inc));
+    } else if (prevBench[key]) {
+      mergedBench[key] = JSON.parse(JSON.stringify(prevBench[key]));
+    }
+  }
+  const profile = incomingReport.runner_profile
+    ? Object.assign({}, incomingReport.runner_profile)
+    : captureRunnerProfile();
+  if (opts.capturedUtc) {
+    profile.captured_utc = opts.capturedUtc;
+  } else if (!profile.captured_utc) {
+    profile.captured_utc = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+  }
+  const updated = {
+    schema: 'RT-BENCH-v1',
+    node_version: incomingReport.node_version || process.version,
+    platform: incomingReport.platform || (process.platform + '-' + process.arch),
+    runner_profile: profile,
+    determinism: JSON.parse(JSON.stringify(incomingReport.determinism)),
+    benchmarks: mergedBench,
+  };
+  if (prev.tolerances && typeof prev.tolerances === 'object') {
+    updated.tolerances = JSON.parse(JSON.stringify(prev.tolerances));
+  }
+  return updated;
+}
+
 function main(argv) {
   const args = argv.slice(2);
   const withRust = args.includes('--with-rust');
@@ -283,9 +330,36 @@ function main(argv) {
   const baselinePath = baseIdx !== -1 ? (args[baseIdx + 1] && !args[baseIdx + 1].startsWith('--') ? args[baseIdx + 1] : DEFAULT_BASELINE_PATH) : null;
   const pctIdx = args.indexOf('--max-regression-pct');
   const maxPct = pctIdx !== -1 ? Number(args[pctIdx + 1]) : null; // null => per-metric baseline tolerances (F3)
+  const updIdx = args.indexOf('--update-baseline');
+  const updateBaselinePath = updIdx !== -1 ? (args[updIdx + 1] && !args[updIdx + 1].startsWith('--') ? args[updIdx + 1] : DEFAULT_BASELINE_PATH) : null;
+  const fromIdx = args.indexOf('--from-report');
+  const fromReportPath = fromIdx !== -1 ? args[fromIdx + 1] : null;
+  const capIdx = args.indexOf('--captured-utc');
+  const capturedUtc = capIdx !== -1 ? args[capIdx + 1] : null;
   if (args.includes('--help') || args.includes('-h')) {
-    console.log('Usage: node tools/bench/run-bench.js [--with-rust] [--json] [--out <report.json>] [--check-baseline [baseline.json]] [--max-regression-pct <N>]');
+    console.log('Usage: node tools/bench/run-bench.js [--with-rust] [--json] [--out <report.json>] [--check-baseline [baseline.json]] [--max-regression-pct <N>] [--update-baseline [baseline.json] [--from-report <report.json>]]');
     process.exit(0);
+  }
+  if (updateBaselinePath) {
+    try {
+      const incoming = fromReportPath
+        ? JSON.parse(fs.readFileSync(path.resolve(fromReportPath), 'utf8'))
+        : runAll({ withRust });
+      const resolvedTarget = path.resolve(updateBaselinePath);
+      const existing = fs.existsSync(resolvedTarget) ? JSON.parse(fs.readFileSync(resolvedTarget, 'utf8')) : {};
+      const merged = mergeBaselineUpdate(existing, incoming, { capturedUtc });
+      fs.mkdirSync(path.dirname(resolvedTarget), { recursive: true });
+      fs.writeFileSync(resolvedTarget, JSON.stringify(merged, null, 2) + '\n', 'utf8');
+      if (asJson) {
+        console.log(JSON.stringify(merged, null, 2));
+      } else {
+        console.log('BENCH BASELINE UPDATED | target=' + (path.relative(REPO_ROOT, resolvedTarget) || resolvedTarget) + ' provider=' + merged.runner_profile.provider + ' tolerances_preserved=' + Boolean(merged.tolerances));
+      }
+      return;
+    } catch (e) {
+      console.error('BENCH UPDATE BASELINE ERROR: ' + e.message);
+      process.exit(2);
+    }
   }
   const report = runAll({ withRust });
   let regression = null;
@@ -338,4 +412,4 @@ function main(argv) {
 
 if (require.main === module) main(process.argv);
 
-module.exports = { runAll, checkDeterminism, benchEvaluate, benchVerify, compareToBaseline, metricTolerance, captureRunnerProfile, DEFAULT_MAX_REGRESSION_PCT };
+module.exports = { runAll, checkDeterminism, benchEvaluate, benchVerify, compareToBaseline, metricTolerance, captureRunnerProfile, mergeBaselineUpdate, DEFAULT_MAX_REGRESSION_PCT };

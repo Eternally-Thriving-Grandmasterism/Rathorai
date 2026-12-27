@@ -617,8 +617,9 @@ var TOOLS = [
         if (typeof args.timestamp_utc !== 'string' || Number.isNaN(Date.parse(args.timestamp_utc))) throw toolError('timestamp_utc must be an ISO-8601 UTC string');
         ts = args.timestamp_utc;
       }
-      var res = sbomLib.auditAndBuildSbom(REPO_ROOT, { timestampUtc: ts });
+      var res = sbomLib.auditAndBuildSbom(REPO_ROOT, { timestampUtc: ts, checkVendoredSync: true });
       var la = res.license_audit || {};
+      var tp = res.third_party_license_audit || {};
       return {
         ok: Boolean(res.ok),
         status: res.ok ? 'PASS' : 'FAIL',
@@ -637,6 +638,19 @@ var TOOLS = [
           first_party_source_available_count: la.first_party_count || 0,
           disallowed_count: la.disallowed_count || 0,
           missing_count: la.missing_count || 0
+        },
+        third_party_license_audit: {
+          checked: Boolean(tp.checked),
+          ok: Boolean(tp.ok),
+          dependency_count: tp.dependency_count || 0,
+          allowed_count: tp.allowed_count || 0,
+          denied_count: tp.denied_count || 0,
+          not_in_allow_list_count: tp.not_in_allow_list_count || 0,
+          unknown_count: tp.unknown_count || 0,
+          cargo_registry_cache_found: Boolean(tp.cargo_registry_cache_found),
+          vendored_license_lock_found: Boolean(tp.vendored_license_lock_found),
+          vendored_sync: tp.vendored_sync || { checked: false, ok: true, missing_entries: [], checksum_mismatches: [], extra_entries: [] },
+          license_sources: tp.license_sources || {}
         },
         errors: res.errors,
         warnings: res.warnings

@@ -198,6 +198,43 @@ try {
     }
   });
 
+
+  test('Wave H (H3): docs/integrations/DOGFOOD-SELF-AUDIT.md stage count & names match live dogfood output', () => {
+    function parseDogfoodDocStages(md) {
+      const headingMatch = md.match(/\((\d+)\s+Deterministic Offline Stages\)/);
+      const declaredCount = headingMatch ? parseInt(headingMatch[1], 10) : null;
+      const stages = [];
+      const re = /^\d+\.\s+\*\*`([a-z0-9_]+)`\*\*/gm;
+      let m;
+      while ((m = re.exec(md)) !== null) stages.push(m[1]);
+      return { declaredCount, stages };
+    }
+    function checkDocMatchesLive(md, liveStages) {
+      const parsed = parseDogfoodDocStages(md);
+      if (parsed.declaredCount !== liveStages.length) {
+        return { ok: false, reason: 'heading count ' + parsed.declaredCount + ' != live ' + liveStages.length };
+      }
+      if (JSON.stringify(parsed.stages) !== JSON.stringify(liveStages)) {
+        return { ok: false, reason: 'documented stages ' + JSON.stringify(parsed.stages) + ' != live ' + JSON.stringify(liveStages) };
+      }
+      return { ok: true };
+    }
+
+    const reportPath = path.join(tmpDir, 'bundle-1', 'dogfood-report.json');
+    const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+    const liveStages = report.stages.map((s) => s.name);
+    const docMd = fs.readFileSync(path.join(repoRoot, 'docs/integrations/DOGFOOD-SELF-AUDIT.md'), 'utf8');
+
+    const res = checkDocMatchesLive(docMd, liveStages);
+    assert.strictEqual(res.ok, true, res.reason);
+
+    // Negative self-checks: stale count or missing/renamed stage MUST fail
+    const staleCount = checkDocMatchesLive(docMd.replace('(9 Deterministic Offline Stages)', '(7 Deterministic Offline Stages)'), liveStages);
+    assert.strictEqual(staleCount.ok, false, 'stale heading stage count must fail');
+    const staleStage = checkDocMatchesLive(docMd.replace('bench_baseline_tolerance_check', 'wrong_stage_name'), liveStages);
+    assert.strictEqual(staleStage.ok, false, 'renamed stage must fail');
+  });
+
   console.log('ALL ' + passed + ' WAVE D DOGFOOD TESTS PASSED');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

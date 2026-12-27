@@ -43,15 +43,32 @@ function buildKeyring(entries) {
   };
 }
 
-function walkDeterministic(baseDir, relPrefix) {
+/**
+ * Wave H (H2): Deterministically walk targetDir while failing closed on any symlink
+ * that is dangling or resolves outside realRoot (preventing build-time escapes).
+ */
+function walkDeterministic(baseDir, relPrefix, realRoot) {
   const out = [];
   const entries = fs.readdirSync(baseDir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
   for (const ent of entries) {
     if (ent.name === '.git' || ent.name === 'node_modules') continue;
     const abs = path.join(baseDir, ent.name);
     const rel = relPrefix ? relPrefix + '/' + ent.name : ent.name;
+    if (ent.isSymbolicLink()) {
+      let realTarget;
+      try {
+        realTarget = fs.realpathSync(abs);
+      } catch (e) {
+        throw new Error('release directory contains dangling symlink: ' + rel);
+      }
+      if (realTarget !== realRoot && !realTarget.startsWith(realRoot + path.sep)) {
+        throw new Error('release directory contains symlink escaping targetDir: ' + rel);
+      }
+      // Internal symlinks are skipped so manifests only record canonical real files once.
+      continue;
+    }
     if (ent.isDirectory()) {
-      out.push(...walkDeterministic(abs, rel));
+      out.push(...walkDeterministic(abs, rel, realRoot));
     } else if (ent.isFile()) {
       const stat = fs.statSync(abs);
       out.push({ path: rel, bytes: stat.size, sha256: sha256File(abs) });
@@ -66,7 +83,8 @@ function buildReleaseManifest(targetDir, options) {
   if (!fs.existsSync(absDir) || !fs.statSync(absDir).isDirectory()) {
     throw new Error('target directory not found: ' + targetDir);
   }
-  const files = walkDeterministic(absDir, '');
+  const realRoot = fs.realpathSync(absDir);
+  const files = walkDeterministic(absDir, '', realRoot);
   const body = {
     schema: PROVENANCE_MANIFEST_SCHEMA,
     name: opts.name || path.basename(absDir),
