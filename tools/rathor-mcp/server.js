@@ -17,6 +17,9 @@ var path = require('path');
 var lib = require('../foundry-adapter/lib.js');
 var rathorVerify = require('../rathor-cli/verify.js');
 var innovateLock = require('../innovate-lock/lib.js');
+var cp = require('child_process');
+var sbomLib = require('../sbom/generate-sbom.js');
+var REPO_ROOT = path.join(__dirname, '..', '..');
 
 var SERVER_NAME = 'rathor-mcp';
 var SERVER_VERSION = '0.1.0';
@@ -552,9 +555,95 @@ var TOOLS = [
         note: HONESTY
       };
     }
+  },
+  {
+    name: 'dogfood_audit',
+    description: 'Run the deterministic offline Rathor.ai self-audit (RATHORAI-DOGFOOD-1) using the Node self-audit stages, and return the verified RT-RECEIPT-v1 summary, stage results and head_hash. Writes only to a temporary directory that is removed.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        timestamp_utc: { type: 'string', description: 'Optional fixed ISO-8601 UTC timestamp for byte-identical receipts (default 2026-12-26T00:00:00Z).' }
+      },
+      additionalProperties: false
+    },
+    handler: function (args) {
+      args = checkArgs(args, ['timestamp_utc'], []);
+      var cliArgs = [path.join(REPO_ROOT, 'tools', 'dogfood', 'cli.js'), '--no-rust', '--json'];
+      if (args.timestamp_utc !== undefined) {
+        if (typeof args.timestamp_utc !== 'string' || Number.isNaN(Date.parse(args.timestamp_utc))) throw toolError('timestamp_utc must be an ISO-8601 UTC string');
+        cliArgs.push('--timestamp', args.timestamp_utc);
+      }
+      var tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rathor-mcp-dogfood-'));
+      try {
+        cliArgs.push('--out', tmp);
+        var res = cp.spawnSync(process.execPath, cliArgs, { cwd: REPO_ROOT, encoding: 'utf8', timeout: 240000, maxBuffer: 16 * 1024 * 1024 });
+        var report;
+        try { report = JSON.parse(res.stdout); } catch (e) { throw toolError('dogfood self-audit produced no JSON report');
+        }
+        var manifest = JSON.parse(fs.readFileSync(path.join(tmp, 'manifest.json'), 'utf8'));
+        var verified = rathorVerify.verifyTarget(tmp, {});
+        return {
+          ok: Boolean(report.ok) && Boolean(verified.ok),
+          mode: 'node',
+          schema: manifest.schema,
+          bundle_type: manifest.bundle_type,
+          head_hash: manifest.head_hash,
+          event_count: manifest.event_count,
+          stages_passed: report.stages_passed,
+          stages_total: report.stages_total,
+          stages: (report.stages || []).map(function (st) { return { name: st.name, passed: Boolean(st.passed) }; }),
+          verified: Boolean(verified.ok),
+          verify_errors: verified.errors || []
+        };
+      } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+      }
+    }
+  },
+  {
+    name: 'sbom_audit',
+    description: 'Run the offline CycloneDX 1.5 SBOM + lockfile audit and the deny.toml workspace license cross-check for this repository. Returns component counts, license counts and pass/fail status.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        timestamp_utc: { type: 'string', description: 'Optional fixed ISO-8601 UTC timestamp for a byte-identical SBOM (default 1970-01-01T00:00:00Z).' }
+      },
+      additionalProperties: false
+    },
+    handler: function (args) {
+      args = checkArgs(args, ['timestamp_utc'], []);
+      var ts = '1970-01-01T00:00:00Z';
+      if (args.timestamp_utc !== undefined) {
+        if (typeof args.timestamp_utc !== 'string' || Number.isNaN(Date.parse(args.timestamp_utc))) throw toolError('timestamp_utc must be an ISO-8601 UTC string');
+        ts = args.timestamp_utc;
+      }
+      var res = sbomLib.auditAndBuildSbom(REPO_ROOT, { timestampUtc: ts });
+      var la = res.license_audit || {};
+      return {
+        ok: Boolean(res.ok),
+        status: res.ok ? 'PASS' : 'FAIL',
+        format: 'CycloneDX-1.5',
+        component_count: res.component_count,
+        cargo_count: res.cargo_count,
+        npm_count: res.npm_count,
+        sbom_sha256: res.sbom_sha256,
+        license_audit: {
+          checked: Boolean(la.checked),
+          ok: Boolean(la.ok),
+          deny_toml_allow_count: (la.allowed_licenses || []).length,
+          deny_toml_deny_count: (la.denied_licenses || []).length,
+          workspace_crate_count: la.crate_count || 0,
+          allowed_count: la.allowed_count || 0,
+          first_party_source_available_count: la.first_party_count || 0,
+          disallowed_count: la.disallowed_count || 0,
+          missing_count: la.missing_count || 0
+        },
+        errors: res.errors,
+        warnings: res.warnings
+      };
+    }
   }
 ];
-
 TOOLS.forEach(function (t) {
   if (t.inputSchema.properties && 'policy' in t.inputSchema.properties) {
     t.inputSchema.properties.policy.enum = ['default-governance', 'canadian-residency', 'strict-safety'];

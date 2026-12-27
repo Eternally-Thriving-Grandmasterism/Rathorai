@@ -1,0 +1,49 @@
+{
+  "schema": "INNOVATE-RECYCLER-LEDGER-1",
+  "base_ideas": [
+    {
+      "text": "Add the keyring fuzz suite and bench baseline regression check as stages of the make dogfood self-audit loop",
+      "sources": [
+        "tools/dogfood/lib.js",
+        "tools/fuzz/run-fuzz.js",
+        "tools/bench/run-bench.js"
+      ],
+      "evidence": "Wave E dogfood run showed the 7-stage loop covers SBOM and bench determinism but not the fuzz suites or baseline regression"
+    },
+    {
+      "text": "Record third-party dependency license metadata in the offline SBOM by reading cached crate manifests, so deny.toml license policy covers dependencies and not only workspace crates",
+      "sources": [
+        "tools/sbom/generate-sbom.js",
+        "Cargo.lock",
+        "deny.toml"
+      ],
+      "evidence": "Wave E SBOM license cross-check covers 9 workspace crates; Cargo.lock dependency entries carry no license field"
+    },
+    {
+      "text": "Refresh tools/bench/baseline.json on a pinned CI runner profile and store per-metric tolerance so regression checks compare like-for-like hardware",
+      "sources": [
+        "tools/bench/baseline.json",
+        "tools/bench/run-bench.js"
+      ],
+      "evidence": "Wave E baseline check measured local evaluate throughput about 20% below the committed baseline on different hardware"
+    },
+    {
+      "text": "Update drop-in kit README tool counts, which still describe four MCP tools, to list all nine tools including dogfood_audit and sbom_audit",
+      "sources": [
+        "kits/README.md",
+        "kits/cursor/README.md",
+        "tools/rathor-mcp/README.md"
+      ],
+      "evidence": "Wave E kit review found kits/cursor/README.md, kits/windsurf/README.md and kits/generic-stdio/README.md still say the server shows four tools"
+    },
+    {
+      "text": "Extend the RT-KEYRING-v1 differential fuzz corpus to RT-PROVENANCE-MANIFEST-v1 release signatures verified through tools/provenance/lib.js",
+      "sources": [
+        "tools/provenance/lib.js",
+        "tools/fuzz/corpus/keyring-corpus.json"
+      ],
+      "evidence": "Wave E keyring fuzz drives tools/rathor-cli/verify.js receipt bundles only; provenance manifest verification shares verifyKeyLifecycle but has no dedicated corpus"
+    }
+  ],
+  "recycled_count": 5
+}

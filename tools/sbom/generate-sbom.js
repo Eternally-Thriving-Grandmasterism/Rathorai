@@ -65,6 +65,204 @@ function parseNpmLock(jsonText, lockRelPath) {
   return pkgs;
 }
 
+
+/**
+ * Minimal zero-dependency reader for the [licenses] table of deny.toml.
+ * Supports `allow = [...]`, `deny = [...]` (single- or multi-line string arrays)
+ * and inline-table entries such as `{ crate = "x", allow = ["MIT"] }`.
+ */
+function parseDenyTomlLicenses(text) {
+  const out = { allow: [], deny: [], exceptions: [] };
+  const lines = String(text).split(/\r?\n/);
+  let section = null;
+  let collecting = null; // { key, buf }
+  const stripComment = (line) => {
+    let inStr = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') inStr = !inStr;
+      else if (ch === '#' && !inStr) return line.slice(0, i);
+    }
+    return line;
+  };
+  const strings = (buf) => {
+    const vals = [];
+    const re = /"((?:[^"\\]|\\.)*)"/g;
+    let m;
+    while ((m = re.exec(buf))) vals.push(m[1]);
+    return vals;
+  };
+  for (const rawLine of lines) {
+    const line = stripComment(rawLine).trim();
+    if (!line) continue;
+    if (collecting) {
+      collecting.buf += ' ' + line;
+      if (line.includes(']')) {
+        out[collecting.key].push(...strings(collecting.buf));
+        collecting = null;
+      }
+      continue;
+    }
+    const sec = line.match(/^\[\[?([A-Za-z0-9_.-]+)\]?\]$/);
+    if (sec) {
+      section = sec[1];
+      continue;
+    }
+    if (section !== 'licenses') continue;
+    const kv = line.match(/^(allow|deny)\s*=\s*\[(.*)$/);
+    if (kv) {
+      const key = kv[1];
+      const rest = kv[2];
+      if (rest.includes(']')) out[key].push(...strings(rest.slice(0, rest.lastIndexOf(']'))));
+      else collecting = { key, buf: rest };
+      continue;
+    }
+    const ex = line.match(/^\[\[licenses\.exceptions\]\]/);
+    if (ex) continue;
+  }
+  // [[licenses.exceptions]] tables: capture crate + allow lists
+  let inException = false;
+  let current = null;
+  for (const rawLine of lines) {
+    const line = stripComment(rawLine).trim();
+    if (line === '[[licenses.exceptions]]') {
+      if (current) out.exceptions.push(current);
+      current = { crate: null, allow: [] };
+      inException = true;
+      continue;
+    }
+    if (/^\[/.test(line)) {
+      if (current) out.exceptions.push(current);
+      current = null;
+      inException = false;
+      continue;
+    }
+    if (!inException || !current) continue;
+    const c = line.match(/^crate\s*=\s*"([^"]+)"/);
+    if (c) current.crate = c[1];
+    const a = line.match(/^allow\s*=\s*\[(.*)\]/);
+    if (a) current.allow.push(...strings(a[1]));
+  }
+  if (current) out.exceptions.push(current);
+  out.allow = Array.from(new Set(out.allow)).sort();
+  out.deny = Array.from(new Set(out.deny)).sort();
+  return out;
+}
+
+function parseWorkspaceMembers(cargoTomlText) {
+  const m = String(cargoTomlText).match(/\[workspace\][\s\S]*?members\s*=\s*\[([\s\S]*?)\]/);
+  if (!m) return [];
+  const vals = [];
+  const re = /"([^"]+)"/g;
+  let x;
+  while ((x = re.exec(m[1]))) vals.push(x[1]);
+  return vals;
+}
+
+function readCrateLicense(tomlText) {
+  const lines = String(tomlText).split(/\r?\n/);
+  let section = null;
+  for (const raw of lines) {
+    const line = raw.replace(/#.*$/, '').trim();
+    const sec = line.match(/^\[([^\]]+)\]$/);
+    if (sec) { section = sec[1]; continue; }
+    if (section !== 'package') continue;
+    const lic = line.match(/^license\s*=\s*"([^"]*)"/);
+    if (lic) return { license: lic[1], license_file: null };
+    if (/^license\.workspace\s*=\s*true/.test(line)) return { license: null, workspace_inherited: true };
+    const lf = line.match(/^license-file\s*=\s*"([^"]*)"/);
+    if (lf) return { license: null, license_file: lf[1] };
+  }
+  return { license: null, license_file: null };
+}
+
+const FIRST_PARTY_LICENSE_PREFIX = 'AG-SML';
+
+function splitSpdx(expr) {
+  return String(expr)
+    .replace(/[()]/g, ' ')
+    .split(/\s+(?:OR|AND)\s+|\//)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Cross-check local workspace crate Cargo.toml license fields against deny.toml.
+ * - missing license            -> FAIL (flagged)
+ * - license listed in deny     -> FAIL (flagged)
+ * - first-party AG-SML license -> PASS (project's own source-available license)
+ * - every SPDX term in allow   -> PASS
+ * - otherwise                  -> FAIL (disallowed / not in deny.toml allow list)
+ */
+function auditWorkspaceLicenses(repoRoot) {
+  const errors = [];
+  const warnings = [];
+  const denyPath = path.join(repoRoot, 'deny.toml');
+  const rootCargo = path.join(repoRoot, 'Cargo.toml');
+  if (!fs.existsSync(denyPath)) {
+    warnings.push('deny.toml not found; workspace license cross-check skipped');
+    return { checked: false, ok: true, errors, warnings, crates: [], allowed_licenses: [], denied_licenses: [] };
+  }
+  const policy = parseDenyTomlLicenses(fs.readFileSync(denyPath, 'utf8'));
+  const members = fs.existsSync(rootCargo) ? parseWorkspaceMembers(fs.readFileSync(rootCargo, 'utf8')) : [];
+  const allow = new Set(policy.allow);
+  const deny = new Set(policy.deny);
+  const crates = [];
+  for (const rel of members.slice().sort()) {
+    const manifest = path.join(repoRoot, rel, 'Cargo.toml');
+    if (!fs.existsSync(manifest)) {
+      errors.push('workspace member manifest missing: ' + rel + '/Cargo.toml');
+      crates.push({ member: rel, license: null, status: 'manifest_missing' });
+      continue;
+    }
+    const text = fs.readFileSync(manifest, 'utf8');
+    const nameMatch = text.match(/^\s*name\s*=\s*"([^"]+)"/m);
+    const name = nameMatch ? nameMatch[1] : rel;
+    const info = readCrateLicense(text);
+    let license = info.license;
+    if (!license && info.license_file) {
+      license = 'LicenseRef-file:' + info.license_file;
+    }
+    if (!license || !license.trim()) {
+      errors.push('missing workspace license: ' + name + ' (' + rel + '/Cargo.toml has no [package] license)');
+      crates.push({ member: rel, name, license: null, status: 'missing' });
+      continue;
+    }
+    const terms = splitSpdx(license);
+    const exception = policy.exceptions.find((e) => e.crate && (e.crate === name || e.crate.split('@')[0] === name));
+    let status;
+    if (terms.some((t) => deny.has(t))) {
+      status = 'denied';
+      errors.push('denied workspace license: ' + name + ' declares "' + license + '" which is in deny.toml [licenses] deny');
+    } else if (license.startsWith(FIRST_PARTY_LICENSE_PREFIX)) {
+      status = 'first_party_source_available';
+    } else if (exception && terms.every((t) => exception.allow.includes(t))) {
+      status = 'allowed_by_exception';
+    } else if (terms.length > 0 && terms.every((t) => allow.has(t))) {
+      status = 'allowed';
+    } else {
+      status = 'disallowed';
+      errors.push('disallowed workspace license: ' + name + ' declares "' + license + '" which is not in deny.toml [licenses] allow');
+    }
+    crates.push({ member: rel, name, license, status });
+  }
+  const count = (st) => crates.filter((c) => c.status === st).length;
+  return {
+    checked: true,
+    ok: errors.length === 0,
+    errors,
+    warnings,
+    allowed_licenses: policy.allow,
+    denied_licenses: policy.deny,
+    crates,
+    crate_count: crates.length,
+    allowed_count: count('allowed') + count('allowed_by_exception'),
+    first_party_count: count('first_party_source_available'),
+    disallowed_count: count('disallowed') + count('denied'),
+    missing_count: count('missing') + count('manifest_missing'),
+  };
+}
+
 function auditAndBuildSbom(repoRoot, options) {
   const opts = options || {};
   const errors = [];
@@ -156,6 +354,21 @@ function auditAndBuildSbom(repoRoot, options) {
 
   components.sort((a, b) => a['bom-ref'].localeCompare(b['bom-ref']));
 
+  // Wave E (E4): cross-check workspace crate licenses against deny.toml.
+  const licenseAudit = auditWorkspaceLicenses(repoRoot);
+  errors.push(...licenseAudit.errors);
+  warnings.push(...licenseAudit.warnings);
+  if (licenseAudit.checked) {
+    const byName = new Map(licenseAudit.crates.filter((c) => c.name).map((c) => [c.name, c]));
+    for (const comp of components) {
+      const c = byName.get(comp.name);
+      if (c && comp.properties.some((p) => p.name === 'rathor:workspace_member' && p.value === 'true')) {
+        if (c.license) comp.licenses = [{ license: { name: c.license } }];
+        comp.properties.push({ name: 'rathor:license_status', value: c.status });
+      }
+    }
+  }
+
   const sbom = {
     bomFormat: 'CycloneDX',
     specVersion: '1.5',
@@ -196,6 +409,7 @@ function auditAndBuildSbom(repoRoot, options) {
     cargo_count: components.filter((c) => c.purl.startsWith('pkg:cargo/')).length,
     npm_count: components.filter((c) => c.purl.startsWith('pkg:npm/')).length,
     npm_lockfiles_scanned: npmLockCount,
+    license_audit: licenseAudit,
     sbomJson,
   };
 }
@@ -233,10 +447,23 @@ function main(argv) {
     ' sha256=' + res.sbom_sha256 +
     (outPath && !checkOnly ? ' out=' + outPath : '')
   );
+  const la = res.license_audit;
+  if (la && la.checked) {
+    console.log(
+      'LICENSE AUDIT OK | deny.toml allow=' + la.allowed_licenses.length +
+      ' deny=' + la.denied_licenses.length +
+      ' workspace_crates=' + la.crate_count +
+      ' allowed=' + la.allowed_count +
+      ' first_party_source_available=' + la.first_party_count +
+      ' disallowed=' + la.disallowed_count +
+      ' missing=' + la.missing_count
+    );
+  }
+  for (const w of res.warnings) console.log('SBOM WARNING: ' + w);
 }
 
 if (require.main === module) {
   main(process.argv);
 }
 
-module.exports = { parseCargoLock, parseNpmLock, auditAndBuildSbom };
+module.exports = { parseCargoLock, parseNpmLock, parseDenyTomlLicenses, parseWorkspaceMembers, auditWorkspaceLicenses, auditAndBuildSbom };

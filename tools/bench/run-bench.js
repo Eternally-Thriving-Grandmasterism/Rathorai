@@ -158,13 +158,93 @@ function runAll(options) {
   };
 }
 
+
+const DEFAULT_MAX_REGRESSION_PCT = 50;
+const DEFAULT_BASELINE_PATH = path.join(__dirname, 'baseline.json');
+
+/**
+ * Wave E (E3): compare a live RT-BENCH-v1 report against a baseline.
+ * Throughput regression = live ops/s dropped by more than maxRegressionPct.
+ * Determinism regression = live run not deterministic, or head_hash differs from baseline.
+ */
+function compareToBaseline(report, baseline, maxRegressionPct) {
+  const maxPct = maxRegressionPct === undefined || maxRegressionPct === null ? DEFAULT_MAX_REGRESSION_PCT : Number(maxRegressionPct);
+  if (!Number.isFinite(maxPct) || maxPct < 0) throw new Error('--max-regression-pct must be a non-negative number');
+  if (!baseline || baseline.schema !== 'RT-BENCH-v1' || !baseline.benchmarks) {
+    throw new Error('baseline must be an RT-BENCH-v1 report');
+  }
+  const metrics = {};
+  const reasons = [];
+  for (const key of ['foundry_adapter_evaluate', 'rt_receipt_v1_verify_10', 'mercy_security_scan_rust']) {
+    const b = baseline.benchmarks[key];
+    const l = report.benchmarks ? report.benchmarks[key] : null;
+    if (!b || typeof b.ops_per_sec !== 'number') continue;
+    if (!l || typeof l.ops_per_sec !== 'number') {
+      metrics[key] = { baseline_ops_per_sec: b.ops_per_sec, live_ops_per_sec: null, delta_pct: null, compared: false };
+      continue;
+    }
+    const deltaPct = b.ops_per_sec > 0 ? Number((((l.ops_per_sec - b.ops_per_sec) / b.ops_per_sec) * 100).toFixed(2)) : 0;
+    const regressed = deltaPct < -maxPct;
+    metrics[key] = {
+      baseline_ops_per_sec: b.ops_per_sec,
+      live_ops_per_sec: l.ops_per_sec,
+      delta_pct: deltaPct,
+      compared: true,
+      regression_detected: regressed,
+    };
+    if (regressed) reasons.push(key + ' throughput dropped ' + Math.abs(deltaPct) + '% (limit ' + maxPct + '%)');
+  }
+  const baseDet = baseline.determinism || {};
+  const liveDet = report.determinism || {};
+  const headMatch = !baseDet.head_hash || baseDet.head_hash === liveDet.head_hash;
+  const determinismOk = liveDet.deterministic === true && headMatch;
+  if (liveDet.deterministic !== true) reasons.push('live determinism check failed');
+  else if (!headMatch) reasons.push('determinism head_hash differs from baseline');
+  const deltas = Object.values(metrics).filter((m) => m.compared && typeof m.delta_pct === 'number').map((m) => m.delta_pct);
+  return {
+    schema: 'RT-BENCH-REGRESSION-v1',
+    max_regression_pct: maxPct,
+    metrics,
+    delta_pct: deltas.length ? Math.min(...deltas) : null,
+    determinism: {
+      baseline_head_hash: baseDet.head_hash || null,
+      live_head_hash: liveDet.head_hash || null,
+      live_deterministic: liveDet.deterministic === true,
+      head_hash_match: headMatch,
+      ok: determinismOk,
+    },
+    regression_detected: reasons.length > 0,
+    reasons,
+  };
+}
+
 function main(argv) {
   const args = argv.slice(2);
   const withRust = args.includes('--with-rust');
   const asJson = args.includes('--json');
   const outIdx = args.indexOf('--out');
   const outPath = outIdx !== -1 ? args[outIdx + 1] : null;
+  const baseIdx = args.indexOf('--check-baseline');
+  const baselinePath = baseIdx !== -1 ? (args[baseIdx + 1] && !args[baseIdx + 1].startsWith('--') ? args[baseIdx + 1] : DEFAULT_BASELINE_PATH) : null;
+  const pctIdx = args.indexOf('--max-regression-pct');
+  const maxPct = pctIdx !== -1 ? Number(args[pctIdx + 1]) : DEFAULT_MAX_REGRESSION_PCT;
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log('Usage: node tools/bench/run-bench.js [--with-rust] [--json] [--out <report.json>] [--check-baseline [baseline.json]] [--max-regression-pct <N>]');
+    process.exit(0);
+  }
   const report = runAll({ withRust });
+  let regression = null;
+  if (baselinePath) {
+    try {
+      const baseline = JSON.parse(fs.readFileSync(path.resolve(baselinePath), 'utf8'));
+      regression = compareToBaseline(report, baseline, maxPct);
+      regression.baseline_path = path.relative(REPO_ROOT, path.resolve(baselinePath)) || baselinePath;
+    } catch (e) {
+      console.error('BENCH BASELINE ERROR: ' + e.message);
+      process.exit(2);
+    }
+    report.regression_check = regression;
+  }
   if (outPath) {
     fs.mkdirSync(path.dirname(path.resolve(outPath)), { recursive: true });
     fs.writeFileSync(outPath, JSON.stringify(report, null, 2) + '\n', 'utf8');
@@ -182,12 +262,25 @@ function main(argv) {
         : '')
     );
   }
+  if (regression && !asJson) {
+    console.log(
+      (regression.regression_detected ? 'BENCH REGRESSION DETECTED' : 'BENCH BASELINE OK') +
+      ' | worst_delta_pct=' + regression.delta_pct +
+      ' max_regression_pct=' + regression.max_regression_pct +
+      ' determinism_ok=' + regression.determinism.ok +
+      ' regression_detected=' + regression.regression_detected
+    );
+    for (const rsn of regression.reasons) console.log('  - ' + rsn);
+  }
   if (!report.determinism.deterministic) {
     console.error('DETERMINISM FAIL: head_hash varied across runs!');
+    process.exit(1);
+  }
+  if (regression && regression.regression_detected) {
     process.exit(1);
   }
 }
 
 if (require.main === module) main(process.argv);
 
-module.exports = { runAll, checkDeterminism, benchEvaluate, benchVerify };
+module.exports = { runAll, checkDeterminism, benchEvaluate, benchVerify, compareToBaseline, DEFAULT_MAX_REGRESSION_PCT };

@@ -212,10 +212,64 @@ function loadKeyring(keyringPathOrObj) {
   const doc = typeof keyringPathOrObj === 'string'
     ? JSON.parse(fs.readFileSync(keyringPathOrObj, 'utf8'))
     : keyringPathOrObj;
-  if (!doc || typeof doc !== 'object' || doc.schema !== RT_KEYRING_SCHEMA || !Array.isArray(doc.keys)) {
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc) || doc.schema !== RT_KEYRING_SCHEMA || !Array.isArray(doc.keys)) {
     throw new Error('invalid keyring: expected schema ' + RT_KEYRING_SCHEMA + ' with keys array');
   }
+  validateKeyringStructure(doc);
   return doc;
+}
+
+const RT_KEYRING_STATUSES = new Set(['active', 'rotated', 'revoked']);
+
+/**
+ * Structural + rotation-chain validation for RT-KEYRING-v1 (Wave E, E1).
+ * Fails closed (throws) on malformed entries, duplicate key_id values, unknown
+ * status values, and broken rotated_from chains (missing predecessor,
+ * self-rotation, or rotation cycles). Never panics on hostile input.
+ */
+function validateKeyringStructure(doc) {
+  const ids = new Set();
+  const byId = new Map();
+  doc.keys.forEach((k, idx) => {
+    if (!k || typeof k !== 'object' || Array.isArray(k)) {
+      throw new Error('invalid keyring: keys[' + idx + '] must be an object');
+    }
+    if (typeof k.key_id !== 'string' || !k.key_id.trim()) {
+      throw new Error('invalid keyring: keys[' + idx + '] missing non-empty key_id');
+    }
+    if (ids.has(k.key_id)) {
+      throw new Error('invalid keyring: duplicate key_id ' + k.key_id);
+    }
+    ids.add(k.key_id);
+    byId.set(k.key_id, k);
+    if (k.status !== undefined && !RT_KEYRING_STATUSES.has(k.status)) {
+      throw new Error('invalid keyring: unknown status ' + JSON.stringify(k.status) + ' for ' + k.key_id);
+    }
+    if (k.rotated_from !== undefined && k.rotated_from !== null &&
+        (typeof k.rotated_from !== 'string' || !k.rotated_from.trim())) {
+      throw new Error('invalid keyring: rotated_from for ' + k.key_id + ' must be a non-empty string');
+    }
+  });
+  for (const k of doc.keys) {
+    if (!k.rotated_from) continue;
+    if (k.rotated_from === k.key_id) {
+      throw new Error('broken rotated_from chain: key ' + k.key_id + ' rotates from itself');
+    }
+    if (!byId.has(k.rotated_from)) {
+      throw new Error('broken rotated_from chain: predecessor key not found in keyring: ' + k.rotated_from);
+    }
+    const seen = new Set([k.key_id]);
+    let cur = k.rotated_from;
+    while (cur) {
+      if (seen.has(cur)) {
+        throw new Error('broken rotated_from chain: rotation cycle involving ' + cur);
+      }
+      seen.add(cur);
+      const prev = byId.get(cur);
+      cur = prev && typeof prev.rotated_from === 'string' ? prev.rotated_from : null;
+    }
+  }
+  return true;
 }
 
 function verifyKeyLifecycle(sigDoc, options) {
@@ -506,6 +560,7 @@ module.exports = {
   RT_RECEIPT_SCHEMA,
   RT_KEYRING_SCHEMA,
   loadKeyring,
+  validateKeyringStructure,
   verifyKeyLifecycle,
   RT_EVIDENCE_SCHEMA,
   GENESIS_HASH,

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// RATHOR.AI™ Deterministic Fuzz & Mutation Regression Harness (C4)
+// RATHOR.AI™ Deterministic Fuzz & Mutation Regression Harness (C4, Wave E E1)
 // Zero external dependencies. Offline.
 // © 2026 Autonomicity Games Inc. | Author: Sherif (AlphaProMega) Botros
 
@@ -154,6 +154,101 @@ function fuzzMcpStdioFraming() {
   return { cases: corpus.length + 1, responses: parsed.length, recovered: true };
 }
 
+
+function fuzzKeyringLifecycle() {
+  const prov = require('../provenance/lib');
+  const corpus = JSON.parse(fs.readFileSync(path.join(CORPUS_DIR, 'keyring-corpus.json'), 'utf8'));
+  const asOf = corpus.as_of_utc;
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rathor-fuzz-keyring-'));
+  try {
+    const k1 = prov.generateEd25519Keypair({ key_id: 'fuzz-k1', status: 'rotated' });
+    const k2 = prov.generateEd25519Keypair({ key_id: 'fuzz-k2', status: 'active', rotated_from: 'fuzz-k1' });
+    const k3 = prov.generateEd25519Keypair({ key_id: 'fuzz-k3', status: 'active' });
+    const privPath = path.join(tmp, 'k2.private.pem');
+    fs.writeFileSync(privPath, k2.private_key_pem);
+    const bundle = path.join(tmp, 'bundle');
+    rathorVerify.buildRtReceiptBundle(
+      [{ source: 'council', receipt_id: 'kr-1', verdict: 'ADMIT', policy_version: 'p1', actor: 'a', action: 'vote', reason_codes: [], engine_record: { n: 1 } }],
+      bundle,
+      { privateKeyPath: privPath, signatureMeta: { key_id: 'fuzz-k2', rotated_from: 'fuzz-k1' } }
+    );
+    const sigPath = path.join(bundle, 'signature.json');
+    const cleanSig = fs.readFileSync(sigPath, 'utf8');
+
+    const baseKeyring = () => JSON.parse(JSON.stringify(prov.buildKeyring([k1.keyring_entry, k2.keyring_entry])));
+    const mutators = {
+      null_entry: (k) => { k.keys.push(null); },
+      string_entry: (k) => { k.keys.push('fuzz-k9'); },
+      missing_key_id: (k) => { delete k.keys[0].key_id; },
+      duplicate_key_id: (k) => { const c = JSON.parse(JSON.stringify(k.keys[1])); c.status = 'revoked'; k.keys.unshift(c); },
+      unknown_status: (k) => { k.keys[1].status = 'trusted-forever'; },
+      invalid_expiry: (k) => { k.keys[1].expires_at_utc = 'not-a-date'; },
+      expired: (k) => { k.keys[1].expires_at_utc = '2026-11-30T23:59:59Z'; },
+      not_before: (k) => { k.keys[1].not_before_utc = '2027-01-01T00:00:00Z'; },
+      revoked_status: (k) => { k.keys[1].status = 'revoked'; },
+      revoked_at: (k) => { k.keys[1].revoked_at_utc = '2026-11-01T00:00:00Z'; },
+      missing_predecessor: (k) => { k.keys = k.keys.filter((e) => e.key_id !== 'fuzz-k1'); },
+      self_rotation: (k) => { k.keys[1].rotated_from = 'fuzz-k2'; },
+      cycle: (k) => { k.keys[0].rotated_from = 'fuzz-k2'; },
+      rotated_from_number: (k) => { k.keys[1].rotated_from = 42; },
+      sig_rotated_mismatch: () => {
+        const sig = JSON.parse(cleanSig);
+        sig.rotated_from = 'fuzz-k3';
+        fs.writeFileSync(sigPath, JSON.stringify(sig));
+      },
+      unknown_key_id: (k) => { k.keys[1].key_id = 'fuzz-k2-renamed'; },
+      fingerprint_mismatch: (k) => { k.keys[1].public_key_pem = k3.public_key_pem; k.keys[1].public_key_sha256 = k3.public_key_sha256; },
+    };
+
+    function verifyWith(keyringPath) {
+      return rathorVerify.verifyTarget(bundle, { keyringPath, asOfUtc: asOf, requireSignature: true });
+    }
+
+    // Differential control: the clean keyring must verify, otherwise every rejection is meaningless.
+    const cleanPath = path.join(tmp, 'clean-keyring.json');
+    fs.writeFileSync(cleanPath, JSON.stringify(baseKeyring(), null, 2));
+    const control = verifyWith(cleanPath);
+    assert.strictEqual(control.ok, true, 'clean RT-KEYRING-v1 control must verify: ' + JSON.stringify(control.errors));
+
+    let rejected = 0;
+    let panics = 0;
+    const categories = {};
+    corpus.cases.forEach((c, i) => {
+      fs.writeFileSync(sigPath, cleanSig);
+      const kp = path.join(tmp, 'case-' + i + '.json');
+      if (typeof c.raw === 'string') {
+        fs.writeFileSync(kp, c.raw, 'utf8');
+      } else {
+        const k = c.keyring ? c.keyring : baseKeyring();
+        if (c.mutate) {
+          assert.ok(mutators[c.mutate], 'unknown mutator ' + c.mutate);
+          mutators[c.mutate](k);
+          if (c.mutate === 'sig_rotated_mismatch' && k.keys[0]) {
+            // ensure the signature-declared predecessor exists so only the mismatch is under test
+            if (!k.keys.some((e) => e && e.key_id === 'fuzz-k3')) k.keys.push(JSON.parse(JSON.stringify(k3.keyring_entry)));
+          }
+        }
+        fs.writeFileSync(kp, JSON.stringify(k, null, 2));
+      }
+      let res;
+      try {
+        res = verifyWith(kp);
+      } catch (e) {
+        panics += 1;
+        res = { ok: true, errors: ['uncaught exception: ' + e.message] };
+      }
+      assert.strictEqual(res.ok, false, 'verifier MUST reject keyring fuzz case: ' + c.name);
+      rejected += 1;
+      categories[c.category] = (categories[c.category] || 0) + 1;
+    });
+    fs.writeFileSync(sigPath, cleanSig);
+    assert.strictEqual(panics, 0, 'keyring fuzz must produce zero panics');
+    return { cases: corpus.cases.length, rejected, panics, categories, control_ok: true };
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 function main() {
   console.log('=== fuzz-regression-1 (C4) ===');
   const p = fuzzPolicyParsing();
@@ -162,9 +257,11 @@ function main() {
   console.log('  PASS  RT-RECEIPT-v1 verifier mutations (' + r.rejected + '/' + r.mutations + ' rejected)');
   const m = fuzzMcpStdioFraming();
   console.log('  PASS  MCP stdio framing corpus (' + m.cases + ' frames, ' + m.responses + ' JSON-RPC replies, recovered)');
-  console.log('\n3 suites passed, 0 failed');
+  const kr = fuzzKeyringLifecycle();
+  console.log('  PASS  RT-KEYRING-v1 differential fuzz corpus (' + kr.rejected + '/' + kr.cases + ' invalid keyrings/chains rejected, ' + kr.panics + ' panics, clean control verified)');
+  console.log('\n4 suites passed, 0 failed');
 }
 
 if (require.main === module) main();
 
-module.exports = { main, fuzzPolicyParsing, fuzzReceiptVerifierMutations, fuzzMcpStdioFraming };
+module.exports = { main, fuzzPolicyParsing, fuzzReceiptVerifierMutations, fuzzMcpStdioFraming, fuzzKeyringLifecycle };

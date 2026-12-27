@@ -58,7 +58,7 @@ var ping = call('ping');
 ok(ping.result && Object.keys(ping.result).length === 0, 'ping returns {}');
 var list = call('tools/list');
 var names = list.result.tools.map(function (t) { return t.name; }).sort();
-ok(JSON.stringify(names) === JSON.stringify(['council_review', 'export_bundle', 'innovate_lock', 'rathor_evaluate_action', 'rathor_list_policies', 'rathor_replay_demo', 'rathor_verify_audit_bundle']), 'tools/list returns 7 tools: ' + names);
+ok(JSON.stringify(names) === JSON.stringify(['council_review', 'dogfood_audit', 'export_bundle', 'innovate_lock', 'rathor_evaluate_action', 'rathor_list_policies', 'rathor_replay_demo', 'rathor_verify_audit_bundle', 'sbom_audit']), 'tools/list returns 9 tools: ' + names);
 list.result.tools.forEach(function (t) {
   ok(t.inputSchema && t.inputSchema.type === 'object' && typeof t.description === 'string', t.name + ' has description and object inputSchema');
 });
@@ -347,7 +347,7 @@ function runChild(inputBuf, env) {
     var ids = parsed.map(function (p) { return p.id; });
     ok(JSON.stringify(ids) === JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, null]), 'responses for every request, none for notification: ' + JSON.stringify(ids));
     ok(parsed[0].result.serverInfo.name === 'rathor-mcp', 'child initialize');
-    ok(parsed[2].result.tools.length === 7, 'child tools/list');
+    ok(parsed[2].result.tools.length === 9, 'child tools/list');
     ok(JSON.parse(parsed[3].result.content[0].text).policies.length === 3, 'child list policies');
     ok(JSON.parse(parsed[4].result.content[0].text).decision === 'DENY', 'child evaluate');
     ok(JSON.parse(parsed[5].result.content[0].text).head_hash === 'ad48534d9f00cca66c168c07d990890b72bc893282f0f0996ae30d11ea515171', 'child replay head hash');
@@ -420,6 +420,28 @@ function runChild(inputBuf, env) {
     }
   }));
   ok(!invFail.isError && invFail.body.ok === false && invFail.body.packet.failures.length > 0, 'innovate_lock flags idea-tier seed without anchor');
+})();
+
+
+/* --- Wave E (E2) self-audit tools: dogfood_audit, sbom_audit --- */
+(function () {
+  function tc(name, args) {
+    var r = call('tools/call', { name: name, arguments: args || {} });
+    return { isError: r.result.isError === true, body: JSON.parse(r.result.content[0].text) };
+  }
+  var d1 = tc('dogfood_audit');
+  ok(!d1.isError && d1.body.ok === true && d1.body.verified === true, 'dogfood_audit passes and verifies: ' + JSON.stringify(d1.body).slice(0, 200));
+  ok(d1.body.schema === 'RT-RECEIPT-v1' && d1.body.stages_passed === 7 && d1.body.stages_total === 7, 'dogfood_audit returns 7/7 RT-RECEIPT-v1 stages');
+  ok(/^[0-9a-f]{64}$/.test(d1.body.head_hash), 'dogfood_audit head_hash is sha256 hex');
+  var d2 = tc('dogfood_audit');
+  ok(d2.body.head_hash === d1.body.head_hash, 'dogfood_audit head_hash is deterministic across calls');
+  ok(tc('dogfood_audit', { timestamp_utc: 'nope' }).isError, 'dogfood_audit rejects invalid timestamp_utc');
+  ok(tc('dogfood_audit', { out: '/tmp/x' }).isError, 'dogfood_audit rejects unknown arguments');
+  var sb = tc('sbom_audit');
+  ok(!sb.isError && sb.body.ok === true && sb.body.status === 'PASS', 'sbom_audit passes');
+  ok(sb.body.component_count === 221 && sb.body.format === 'CycloneDX-1.5', 'sbom_audit returns component counts');
+  ok(sb.body.license_audit.checked === true && sb.body.license_audit.workspace_crate_count === 9 && sb.body.license_audit.disallowed_count === 0 && sb.body.license_audit.missing_count === 0, 'sbom_audit returns deny.toml license cross-check counts');
+  ok(tc('sbom_audit', { repo: '/etc' }).isError, 'sbom_audit rejects unknown arguments');
 })();
 
     console.log('rathor-mcp-stdio-1: ' + checks + ' checks passed');

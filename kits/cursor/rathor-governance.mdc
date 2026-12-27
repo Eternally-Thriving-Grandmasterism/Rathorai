@@ -20,3 +20,5 @@ Cursor is a trademark of Anysphere, Inc., and Model Context Protocol is a tradem
 - `export_bundle` — evaluate requests and export a verifiable `RT-RECEIPT-v1` evidence bundle.
 - `council_review` — run a deterministic offline council vote and admission check (admission block is final).
 - `innovate_lock` — run an offline `INNOVATE-LOCK-1` Cap-of-3 packet check.
+- `dogfood_audit` — run the deterministic offline self-audit and return the verified `RT-RECEIPT-v1` summary and `head_hash`.
+- `sbom_audit` — run the offline CycloneDX 1.5 SBOM, lockfile and `deny.toml` license audit and return counts and pass/fail status.

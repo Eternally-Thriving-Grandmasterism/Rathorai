@@ -1,0 +1,30 @@
+{
+  "schema": "RT-KEYRING-FUZZ-CORPUS-1",
+  "as_of_utc": "2026-12-01T00:00:00Z",
+  "cases": [
+    {"name": "malformed_json_truncated", "category": "malformed_json", "raw": "{\"schema\": \"RT-KEYRING-v1\", \"keys\": ["},
+    {"name": "malformed_json_trailing_comma", "category": "malformed_json", "raw": "{\"schema\":\"RT-KEYRING-v1\",\"keys\":[],}"},
+    {"name": "malformed_json_empty_file", "category": "malformed_json", "raw": ""},
+    {"name": "malformed_top_level_array", "category": "malformed_json", "raw": "[]"},
+    {"name": "malformed_top_level_null", "category": "malformed_json", "raw": "null"},
+    {"name": "wrong_schema", "category": "malformed_json", "keyring": {"schema": "RT-KEYRING-v0", "keys": []}},
+    {"name": "keys_not_array", "category": "malformed_json", "keyring": {"schema": "RT-KEYRING-v1", "keys": {"k2": {}}}},
+    {"name": "null_key_entry", "category": "malformed_json", "mutate": "null_entry"},
+    {"name": "string_key_entry", "category": "malformed_json", "mutate": "string_entry"},
+    {"name": "missing_key_id", "category": "malformed_json", "mutate": "missing_key_id"},
+    {"name": "duplicate_key_id", "category": "malformed_json", "mutate": "duplicate_key_id"},
+    {"name": "unknown_status", "category": "malformed_json", "mutate": "unknown_status"},
+    {"name": "invalid_expiry_date", "category": "malformed_json", "mutate": "invalid_expiry"},
+    {"name": "expired_key", "category": "expired", "mutate": "expired"},
+    {"name": "not_yet_valid_key", "category": "not_before", "mutate": "not_before"},
+    {"name": "revoked_status", "category": "revoked", "mutate": "revoked_status"},
+    {"name": "revoked_at_past", "category": "revoked", "mutate": "revoked_at"},
+    {"name": "rotated_from_missing_predecessor", "category": "broken_chain", "mutate": "missing_predecessor"},
+    {"name": "rotated_from_self", "category": "broken_chain", "mutate": "self_rotation"},
+    {"name": "rotated_from_cycle", "category": "broken_chain", "mutate": "cycle"},
+    {"name": "rotated_from_non_string", "category": "broken_chain", "mutate": "rotated_from_number"},
+    {"name": "signature_rotated_from_mismatch", "category": "broken_chain", "mutate": "sig_rotated_mismatch"},
+    {"name": "unknown_key_id", "category": "unknown_key_id", "mutate": "unknown_key_id"},
+    {"name": "fingerprint_mismatch", "category": "unknown_key_id", "mutate": "fingerprint_mismatch"}
+  ]
+}

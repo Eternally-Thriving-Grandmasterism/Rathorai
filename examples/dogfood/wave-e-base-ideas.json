@@ -1,0 +1,49 @@
+{
+  "base_ideas": [
+    {
+      "text": "Add a 4th RT-KEYRING-v1 differential fuzz suite covering malformed keyring JSON, expired keys, not-yet-valid keys, revoked keys, broken rotated_from chains, and unknown key_id references",
+      "sources": ["tools/fuzz/run-fuzz.js", "tools/fuzz/corpus/keyring-corpus.json", "tools/rathor-cli/verify.js"],
+      "evidence": "Wave E dogfood probe showed the verifier accepted self-rotation, rotation cycles, duplicate key_id values, and null keyring entries"
+    },
+    {
+      "text": "Harden RT-KEYRING-v1 structural validation so duplicate key_id values, malformed entries, unknown status values, self-rotation, and rotation cycles fail closed",
+      "sources": ["tools/rathor-cli/verify.js", "docs/integrations/KEY-LIFECYCLE.md"],
+      "evidence": "Pre-Wave-E probe: self_rotation, cycle, duplicate key_id, and null_entry keyrings verified ok=true"
+    },
+    {
+      "text": "Expose dogfood_audit and sbom_audit tools in tools/rathor-mcp/server.js for IDE agent self-verification",
+      "sources": ["tools/rathor-mcp/server.js", "tools/dogfood/lib.js", "tools/sbom/generate-sbom.js"],
+      "evidence": "Wave D recycled idea: MCP inspection showed 7 tools without self-audit or SBOM inspection"
+    },
+    {
+      "text": "Add optional baseline regression threshold check to tools/bench/run-bench.js against tools/bench/baseline.json",
+      "sources": ["tools/bench/run-bench.js", "tools/bench/baseline.json"],
+      "evidence": "Wave D recycled idea: bench run had no automated delta comparison against baseline.json"
+    },
+    {
+      "text": "Cross-check deny.toml allowed licenses against local workspace crate Cargo.toml license fields inside tools/sbom/generate-sbom.js",
+      "sources": ["deny.toml", "tools/sbom/generate-sbom.js"],
+      "evidence": "Wave D recycled idea: offline SBOM audited lockfile sources and checksums but not deny.toml license policy"
+    },
+    {
+      "text": "Add the keyring fuzz suite and bench baseline regression check as stages of the make dogfood self-audit loop",
+      "sources": ["tools/dogfood/lib.js", "tools/fuzz/run-fuzz.js", "tools/bench/run-bench.js"],
+      "evidence": "Wave E dogfood run showed the 7-stage loop covers SBOM and bench determinism but not the fuzz suites or baseline regression"
+    },
+    {
+      "text": "Record third-party dependency license metadata in the offline SBOM by reading cached crate manifests, so deny.toml license policy covers dependencies and not only workspace crates",
+      "sources": ["tools/sbom/generate-sbom.js", "Cargo.lock", "deny.toml"],
+      "evidence": "Wave E SBOM license cross-check covers 9 workspace crates; Cargo.lock dependency entries carry no license field"
+    },
+    {
+      "text": "Refresh tools/bench/baseline.json on a pinned CI runner profile and store per-metric tolerance so regression checks compare like-for-like hardware",
+      "sources": ["tools/bench/baseline.json", "tools/bench/run-bench.js"],
+      "evidence": "Wave E baseline check measured local evaluate throughput about 20% below the committed baseline on different hardware"
+    },
+    {
+      "text": "Update drop-in kit README tool counts, which still describe four MCP tools, to list all nine tools including dogfood_audit and sbom_audit",
+      "sources": ["kits/README.md", "kits/cursor/README.md", "tools/rathor-mcp/README.md"],
+      "evidence": "Wave E kit review found kits/cursor/README.md, kits/windsurf/README.md and kits/generic-stdio/README.md still say the server shows four tools"
+    }
+  ]
+}
