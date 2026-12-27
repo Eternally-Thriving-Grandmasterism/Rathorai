@@ -1,0 +1,143 @@
+{
+  "schema": "INNOVATE-LOCK-1",
+  "project": "rathorai-wave-g-dogfood",
+  "base_idea_count": 8,
+  "seeds": [
+    {
+      "rank": 1,
+      "title": "baseline: Add a deterministic --update-baseline helper ... × Refresh tools/bench/baseline.json from a pinn...",
+      "summary": "Seed from 2 base ideas: Add a deterministic --update-baseline helper to tools/bench/run-bench.js that refreshes metrics a... | Refresh tools/bench/baseline.json from a pinned CI runner profile and record runner_profile besid.... Shared themes: baseline, bench, metric, profile, runner, tolerances.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tools/bench/baseline.json",
+        "tools/bench/run-bench.js"
+      ],
+      "kill_test": "Falsify \"Add a deterministic --update-baseline helper to tools/bench/run-bench.js that...\" and \"Refresh tools/bench/baseline.json from a pinned CI runner profile and record ...\". Look first in \"tools/bench/baseline.json\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 2,
+      "title": "cargo: Add a strict vendored license lock drift chec... × Resolve unknown third-party cargo licenses of...",
+      "summary": "Seed from 2 base ideas: Add a strict vendored license lock drift check to tools/sbom/generate-sbom.js so Cargo.lock updat... | Resolve unknown third-party cargo licenses offline from checksum-pinned vendored license metadata.... Shared themes: cargo, checksum, license.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "Cargo.lock",
+        "tools/sbom/cargo-licenses.lock.json",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Add a strict vendored license lock drift check to tools/sbom/generate-sbom.js...\" and \"Resolve unknown third-party cargo licenses offline from checksum-pinned vendo...\". Look first in \"Cargo.lock\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 3,
+      "title": "assert: Assert docs/integrations/DOGFOOD-SELF-AUDIT.m... × Surface vendored_license_lock_found and licen...",
+      "summary": "Seed from 2 base ideas: Assert docs/integrations/DOGFOOD-SELF-AUDIT.md stage names and stage count against live tools/dog... | Surface vendored_license_lock_found and license_sources breakdown in the MCP sbom_audit tool resp.... Shared themes: assert, audit, tests.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "docs/integrations/DOGFOOD-SELF-AUDIT.md",
+        "tests/dogfood-self-audit-1.test.js",
+        "tests/rathor-mcp-stdio-1.test.js",
+        "tools/dogfood/lib.js",
+        "tools/rathor-mcp/server.js",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Assert docs/integrations/DOGFOOD-SELF-AUDIT.md stage names and stage count ag...\" and \"Surface vendored_license_lock_found and license_sources breakdown in the MCP ...\". Look first in \"docs/integrations/DOGFOOD-SELF-AUDIT.md\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    }
+  ],
+  "claim_tier_gate": {
+    "passed": true,
+    "failures": []
+  },
+  "fenca_audit": {
+    "passed": true,
+    "exit_code": 0,
+    "seed_reports": [
+      {
+        "rank": 1,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 2,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 3,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      }
+    ]
+  },
+  "screen_name": {
+    "executed": false,
+    "passed": true,
+    "exit_code": 0,
+    "names": [],
+    "cast": [],
+    "output": "No new candidate names supplied."
+  },
+  "kill_test_log": [
+    {
+      "rank": 1,
+      "title": "baseline: Add a deterministic --update-baseline helper ... × Refresh tools/bench/baseline.json from a pinn...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add a deterministic --update-baseline helper to tools/bench/run-bench.js that...\" and \"Refresh tools/bench/baseline.json from a pinned CI runner profile and record ...\". Look first in \"tools/bench/baseline.json\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 2,
+      "title": "cargo: Add a strict vendored license lock drift chec... × Resolve unknown third-party cargo licenses of...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add a strict vendored license lock drift check to tools/sbom/generate-sbom.js...\" and \"Resolve unknown third-party cargo licenses offline from checksum-pinned vendo...\". Look first in \"Cargo.lock\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 3,
+      "title": "assert: Assert docs/integrations/DOGFOOD-SELF-AUDIT.m... × Surface vendored_license_lock_found and licen...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Assert docs/integrations/DOGFOOD-SELF-AUDIT.md stage names and stage count ag...\" and \"Surface vendored_license_lock_found and license_sources breakdown in the MCP ...\". Look first in \"docs/integrations/DOGFOOD-SELF-AUDIT.md\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    }
+  ],
+  "mercy_check": {
+    "required": true,
+    "status": "PENDING",
+    "reviewer": null,
+    "note": "Confirm zero cruelty, zero overclaim, and clean attribution before production."
+  },
+  "recycler_summary": {
+    "carried_forward_count": 8
+  },
+  "passed": true,
+  "failures": [],
+  "packet_sha256": "1877b00434ff961af8b65d55adb64cd4bcf53b456fd646d6e61e45d5d154422e"
+}

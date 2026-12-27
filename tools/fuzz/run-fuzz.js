@@ -304,6 +304,36 @@ function fuzzProvenanceManifest() {
         case 'duplicate_path': manifest.files.push(clone(manifest.files[0])); manifest.file_count = manifest.files.length; sig = resign(manifest); break;
         case 'path_traversal': manifest.files[0].path = '../outside.txt'; sig = resign(manifest); break;
         case 'absolute_path': manifest.files[0].path = diskA; sig = resign(manifest); break;
+        case 'symlink_file_escape': {
+          const linkFile = path.join(release, 'escape-file.txt');
+          try { fs.unlinkSync(linkFile); } catch (e) {}
+          fs.symlinkSync(path.join(tmp, 'outside.txt'), linkFile);
+          manifest.files[0].path = 'escape-file.txt';
+          sig = resign(manifest);
+          break;
+        }
+        case 'symlink_dir_escape': {
+          const linkDir = path.join(release, 'linkdir');
+          try { fs.unlinkSync(linkDir); } catch (e) {}
+          fs.symlinkSync(tmp, linkDir);
+          manifest.files[0].path = 'linkdir/outside.txt';
+          sig = resign(manifest);
+          break;
+        }
+        case 'nested_symlink_dir_escape': {
+          const subDir = path.join(release, 'sub');
+          fs.mkdirSync(subDir, { recursive: true });
+          const nestedLink = path.join(subDir, 'linkdir');
+          try { fs.unlinkSync(nestedLink); } catch (e) {}
+          fs.symlinkSync(tmp, nestedLink);
+          manifest.files[0].path = 'sub/linkdir/outside.txt';
+          sig = resign(manifest);
+          break;
+        }
+        case 'url_encoded_dotdot': manifest.files[0].path = '%2e%2e/outside.txt'; sig = resign(manifest); break;
+        case 'url_encoded_dotdot_slash': manifest.files[0].path = '%2e%2e%2foutside.txt'; sig = resign(manifest); break;
+        case 'double_url_encoded_dotdot': manifest.files[0].path = '%252e%252e/outside.txt'; sig = resign(manifest); break;
+        case 'url_encoded_backslash_traversal': manifest.files[0].path = '..%5coutside.txt'; sig = resign(manifest); break;
         case 'sig_wrong_schema': sig.schema = 'RT-PROVENANCE-SIGNATURE-v0'; break;
         case 'sig_missing_base64': delete sig.signature_base64; break;
         case 'sig_truncated': sig.signature_base64 = sig.signature_base64.slice(0, 12); break;

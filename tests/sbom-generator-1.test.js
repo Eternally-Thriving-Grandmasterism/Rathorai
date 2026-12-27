@@ -254,5 +254,75 @@ test('repo third-party license audit records dependency metadata and has zero de
   assert.strictEqual(tp.allowed_count + tp.denied_count + tp.not_in_allow_list_count + tp.unknown_count, tp.dependency_count);
 });
 
+
+test('Wave G (G1): vendored cargo-licenses.lock.json resolves cold-cache cargo deps and rejects checksum mismatch', () => {
+  const fx = makeThirdPartyFixture({ coldCache: true });
+  try {
+    const lockDir = path.join(fx.tmp, 'tools', 'sbom');
+    fs.mkdirSync(lockDir, { recursive: true });
+    fs.writeFileSync(path.join(lockDir, 'cargo-licenses.lock.json'), JSON.stringify({
+      schema: 'RT-CARGO-LICENSES-v1',
+      crate_count: 3,
+      crates: {
+        'dep-allowed@1.0.0': { name: 'dep-allowed', version: '1.0.0', checksum: 'a'.repeat(64), license: 'MIT' },
+        'dep-or@2.0.0': { name: 'dep-or', version: '2.0.0', checksum: 'a'.repeat(64), license: 'Unlicense OR MIT' },
+        'dep-denied@3.0.0': { name: 'dep-denied', version: '3.0.0', checksum: 'f'.repeat(64), license: 'MIT' },
+      },
+    }, null, 2));
+    const res = auditAndBuildSbom(fx.tmp, { cargoHome: fx.cargoHome });
+    assert.strictEqual(res.ok, true, 'errors: ' + res.errors.join('; '));
+    const tp = res.third_party_license_audit;
+    assert.strictEqual(tp.vendored_license_lock_found, true);
+    const by = Object.fromEntries(tp.dependencies.map((d) => [d.name, d]));
+    assert.strictEqual(by['dep-allowed'].status, 'allowed');
+    assert.strictEqual(by['dep-allowed'].license_source, 'vendored-license-lock');
+    assert.strictEqual(by['dep-or'].status, 'allowed');
+    assert.strictEqual(by['dep-or'].license_source, 'vendored-license-lock');
+    assert.strictEqual(by['dep-denied'].status, 'unknown', 'checksum mismatch must fail closed to unknown');
+    assert.strictEqual(by['dep-denied'].license_source, 'vendored_checksum_mismatch');
+    assert.strictEqual(by['dep-uncached'].status, 'unknown');
+  } finally {
+    fs.rmSync(fx.tmp, { recursive: true, force: true });
+  }
+});
+
+test('Wave G (G1): cargoMetadata offline fallback resolves missing cache entries', () => {
+  const fx = makeThirdPartyFixture({ coldCache: true });
+  try {
+    const res = auditAndBuildSbom(fx.tmp, {
+      cargoHome: fx.cargoHome,
+      cargoMetadata: {
+        packages: [
+          { name: 'dep-allowed', version: '1.0.0', license: 'Apache-2.0' },
+        ],
+      },
+    });
+    assert.strictEqual(res.ok, true);
+    const by = Object.fromEntries(res.third_party_license_audit.dependencies.map((d) => [d.name, d]));
+    assert.strictEqual(by['dep-allowed'].status, 'allowed');
+    assert.strictEqual(by['dep-allowed'].license_source, 'cargo-metadata-offline');
+  } finally {
+    fs.rmSync(fx.tmp, { recursive: true, force: true });
+  }
+});
+
+test('Wave G (G1): repo third-party audit resolves 100% of dependencies offline (zero unknown even with cold cargoHome)', () => {
+  const coldHome = fs.mkdtempSync(path.join(os.tmpdir(), 'rathor-sbom-cold-'));
+  try {
+    const warm = auditAndBuildSbom(repoRoot, { timestampUtc: '2026-12-26T00:00:00Z' });
+    assert.strictEqual(warm.ok, true, warm.errors.join('; '));
+    assert.strictEqual(warm.third_party_license_audit.unknown_count, 0, 'warm audit should have 0 unknown');
+    assert.strictEqual(warm.third_party_license_audit.allowed_count, warm.third_party_license_audit.dependency_count);
+
+    const cold = auditAndBuildSbom(repoRoot, { timestampUtc: '2026-12-26T00:00:00Z', cargoHome: coldHome });
+    assert.strictEqual(cold.ok, true, cold.errors.join('; '));
+    assert.strictEqual(cold.third_party_license_audit.vendored_license_lock_found, true);
+    assert.strictEqual(cold.third_party_license_audit.unknown_count, 0, 'cold audit should resolve all cargo deps via vendored lock');
+    assert.strictEqual(cold.third_party_license_audit.allowed_count, cold.third_party_license_audit.dependency_count);
+  } finally {
+    fs.rmSync(coldHome, { recursive: true, force: true });
+  }
+});
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

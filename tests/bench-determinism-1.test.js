@@ -98,4 +98,17 @@ assert.strictEqual(strictDet.regression_detected, true, 'non-deterministic live 
 assert.strictEqual(strictDet.determinism.required, true);
 console.log('  PASS  strict determinism_required flags a non-deterministic live run');
 
-console.log('\n11 passed, 0 failed');
+
+// Wave G (G2): pinned CI runner_profile recorded in baseline.json and emitted by runAll / compareToBaseline.
+assert.ok(baseline.runner_profile && typeof baseline.runner_profile === 'object', 'baseline.json must record runner_profile');
+assert.strictEqual(baseline.runner_profile.provider, 'github-actions');
+assert.strictEqual(baseline.runner_profile.runner_label, 'ubuntu-latest');
+assert.ok(typeof baseline.runner_profile.runner_image === 'string' && baseline.runner_profile.runner_image.length > 0);
+assert.ok(typeof baseline.runner_profile.runner_image_version === 'string' && baseline.runner_profile.runner_image_version.length > 0);
+assert.ok(typeof baseline.runner_profile.source_run_id === 'string' && /^\d+$/.test(baseline.runner_profile.source_run_id));
+assert.ok(typeof baseline.runner_profile.source_commit === 'string' && /^[0-9a-f]{40}$/.test(baseline.runner_profile.source_commit));
+assert.ok(rep.runner_profile && typeof rep.runner_profile.cpu_count === 'number' && rep.runner_profile.cpu_count >= 1);
+assert.strictEqual(passCmp.baseline_runner_profile.provider, 'github-actions');
+console.log('  PASS  Wave G (G2): pinned CI runner_profile recorded in baseline.json and comparison report');
+
+console.log('\n12 passed, 0 failed');

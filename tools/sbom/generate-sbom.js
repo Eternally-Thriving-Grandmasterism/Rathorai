@@ -8,6 +8,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const cp = require('child_process');
 
 const ALLOWED_CARGO_REGISTRIES = new Set([
   'registry+https://github.com/rust-lang/crates.io-index',
@@ -219,6 +220,57 @@ function readCachedCrateLicense(roots, name, version) {
   return null;
 }
 
+const VENDORED_CARGO_LICENSES_SCHEMA = 'RT-CARGO-LICENSES-v1';
+
+/**
+ * Wave G (G1): Load vendored offline Cargo license metadata pinned to Cargo.lock checksums.
+ * Looks at <repoRoot>/tools/sbom/cargo-licenses.lock.json unless opts.vendoredLicensesPath is given.
+ */
+function loadVendoredCargoLicenses(repoRoot, customPath) {
+  const lockPath = customPath || path.join(repoRoot, 'tools', 'sbom', 'cargo-licenses.lock.json');
+  if (!fs.existsSync(lockPath)) return { found: false, crates: {} };
+  try {
+    const doc = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+    if (!doc || doc.schema !== VENDORED_CARGO_LICENSES_SCHEMA || !doc.crates || typeof doc.crates !== 'object') {
+      return { found: false, crates: {} };
+    }
+    return { found: true, path: lockPath, crates: doc.crates };
+  } catch (e) {
+    return { found: false, crates: {} };
+  }
+}
+
+/**
+ * Wave G (G1): Extract name@version -> license map from cargo metadata JSON (injected or offline CLI).
+ * Never hits the network; returns {} if cargo metadata --offline fails or is unavailable.
+ */
+function loadCargoMetadataLicenses(repoRoot, options) {
+  const opts = options || {};
+  let doc = null;
+  if (opts.cargoMetadata && typeof opts.cargoMetadata === 'object') {
+    doc = opts.cargoMetadata;
+  } else if (opts.useCargoMetadata) {
+    const r = cp.spawnSync('cargo', ['metadata', '--offline', '--locked', '--format-version', '1'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+    });
+    if (r.status === 0 && r.stdout) {
+      try { doc = JSON.parse(r.stdout); } catch (e) { doc = null; }
+    }
+  }
+  const map = {};
+  if (doc && Array.isArray(doc.packages)) {
+    for (const pkg of doc.packages) {
+      if (pkg && typeof pkg.name === 'string' && typeof pkg.version === 'string' && typeof pkg.license === 'string' && pkg.license.trim()) {
+        map[pkg.name + '@' + pkg.version] = pkg.license.trim();
+      }
+    }
+  }
+  return map;
+}
+
+
 /**
  * Evaluate an SPDX license expression against deny.toml allow/deny lists.
  * OR: satisfied when any alternative is allowed; AND: satisfied when every operand is allowed.
@@ -282,6 +334,8 @@ function auditThirdPartyLicenses(components, repoRoot, options) {
   const allow = new Set(policy.allow);
   const deny = new Set(policy.deny);
   const roots = cargoRegistrySrcRoots(opts.cargoHome);
+  const vendored = opts.disableVendoredLicenses ? { found: false, crates: {} } : loadVendoredCargoLicenses(repoRoot, opts.vendoredLicensesPath);
+  const cargoMetaMap = loadCargoMetadataLicenses(repoRoot, opts);
   const errors = [];
   const deps = [];
   for (const comp of components) {
@@ -292,9 +346,28 @@ function auditThirdPartyLicenses(components, repoRoot, options) {
     let source = 'unknown';
     if (eco === 'cargo') {
       const cached = readCachedCrateLicense(roots, comp.name, comp.version);
-      if (cached) {
-        source = cached.license ? cached.source : (cached.license_file ? 'license_file_only' : 'no_license_field');
+      const key = comp.name + '@' + comp.version;
+      const compSha = (Array.isArray(comp.hashes) && comp.hashes.find((h) => h && h.alg === 'SHA-256') || {}).content || null;
+      if (cached && cached.license) {
+        source = cached.source;
         license = cached.license;
+      } else if (cargoMetaMap[key]) {
+        source = 'cargo-metadata-offline';
+        license = cargoMetaMap[key];
+      } else if (vendored.found && vendored.crates[key]) {
+        const vent = vendored.crates[key];
+        if (compSha && vent.checksum && vent.checksum !== compSha) {
+          source = 'vendored_checksum_mismatch';
+          license = null;
+        } else if (typeof vent.license === 'string' && vent.license.trim()) {
+          source = 'vendored-license-lock';
+          license = vent.license.trim();
+        } else {
+          source = 'not_in_local_cache';
+        }
+      } else if (cached) {
+        source = cached.license_file ? 'license_file_only' : 'no_license_field';
+        license = null;
       } else {
         source = 'not_in_local_cache';
       }
@@ -330,6 +403,8 @@ function auditThirdPartyLicenses(components, repoRoot, options) {
     ok: errors.length === 0,
     errors,
     cargo_registry_cache_found: roots.length > 0,
+    vendored_license_lock_found: vendored.found,
+    license_sources: deps.reduce((acc, d) => { acc[d.license_source] = (acc[d.license_source] || 0) + 1; return acc; }, {}),
     dependencies: deps,
     dependency_count: deps.length,
     allowed_count: count('allowed') + count('allowed_by_exception'),
@@ -534,7 +609,7 @@ function auditAndBuildSbom(repoRoot, options) {
   }
 
   // Wave F (F2): third-party dependency license metadata + deny.toml cross-check.
-  const thirdPartyAudit = auditThirdPartyLicenses(components, repoRoot, { cargoHome: opts.cargoHome });
+  const thirdPartyAudit = auditThirdPartyLicenses(components, repoRoot, { cargoHome: opts.cargoHome, vendoredLicensesPath: opts.vendoredLicensesPath, disableVendoredLicenses: opts.disableVendoredLicenses, cargoMetadata: opts.cargoMetadata, useCargoMetadata: opts.useCargoMetadata });
   errors.push(...thirdPartyAudit.errors);
   for (const comp of components) delete comp._npm_license;
 
@@ -638,7 +713,7 @@ function main(argv) {
       ' denied=' + tp.denied_count +
       ' not_in_allow_list=' + tp.not_in_allow_list_count +
       ' unknown=' + tp.unknown_count +
-      ' cargo_registry_cache=' + (tp.cargo_registry_cache_found ? 'present' : 'absent')
+      ' cargo_registry_cache=' + (tp.cargo_registry_cache_found ? 'present' : 'absent') + ' vendored_lock=' + (tp.vendored_license_lock_found ? 'present' : 'absent')
     );
   }
   for (const w of res.warnings) console.log('SBOM WARNING: ' + w);
@@ -648,4 +723,4 @@ if (require.main === module) {
   main(process.argv);
 }
 
-module.exports = { parseCargoLock, parseNpmLock, parseDenyTomlLicenses, parseWorkspaceMembers, auditWorkspaceLicenses, auditThirdPartyLicenses, evaluateSpdx, cargoRegistrySrcRoots, auditAndBuildSbom };
+module.exports = { parseCargoLock, parseNpmLock, parseDenyTomlLicenses, parseWorkspaceMembers, auditWorkspaceLicenses, auditThirdPartyLicenses, evaluateSpdx, cargoRegistrySrcRoots, loadVendoredCargoLicenses, loadCargoMetadataLicenses, auditAndBuildSbom };

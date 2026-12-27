@@ -108,6 +108,32 @@ function signReleaseManifest(manifest, privateKeyPem, meta) {
  * Rejects non-object entries, non-string/empty paths, absolute paths, parent-directory
  * traversal segments (which could escape baseDir), malformed sha256 values, and duplicate paths.
  */
+/**
+ * Wave G (G5): Iteratively URL-decode a path (up to 3 passes) to detect single- or
+ * double-encoded traversal segments (%2e%2e, %2f, %5c, %00) without throwing on malformed %.
+ */
+function decodePathVariants(raw) {
+  const variants = [raw];
+  let cur = raw;
+  for (let pass = 0; pass < 3; pass++) {
+    let next;
+    try {
+      next = decodeURIComponent(cur);
+    } catch (e) {
+      next = cur
+        .replace(/%2e/gi, '.')
+        .replace(/%2f/gi, '/')
+        .replace(/%5c/gi, '\\')
+        .replace(/%00/gi, '\0')
+        .replace(/%25/gi, '%');
+    }
+    if (next === cur) break;
+    variants.push(next);
+    cur = next;
+  }
+  return variants;
+}
+
 function validateManifestFiles(files) {
   const errors = [];
   const seen = new Set();
@@ -119,13 +145,26 @@ function validateManifestFiles(files) {
     if (typeof f.path !== 'string' || f.path.length === 0) {
       errors.push('manifest files[' + idx + '] path must be a non-empty string');
     } else {
-      const norm = f.path.replace(/\\/g, '/');
-      if (path.isAbsolute(f.path) || /^[A-Za-z]:\//.test(norm) || norm.startsWith('/')) {
+      const variants = decodePathVariants(f.path);
+      let isAbs = false;
+      let escapes = false;
+      let hasControl = false;
+      for (const v of variants) {
+        if (/[\x00-\x1f]/.test(v)) hasControl = true;
+        const vn = v.replace(/\\/g, '/');
+        if (path.isAbsolute(v) || /^[A-Za-z]:\//.test(vn) || vn.startsWith('/')) isAbs = true;
+        if (vn.split('/').some((seg) => seg === '..')) escapes = true;
+      }
+      if (hasControl) {
+        errors.push('manifest file path contains control or NUL byte: ' + f.path);
+      }
+      if (isAbs) {
         errors.push('manifest file path must be relative: ' + f.path);
       }
-      if (norm.split('/').some((seg) => seg === '..')) {
+      if (escapes) {
         errors.push('manifest file path escapes base directory: ' + f.path);
       }
+      const norm = path.posix.normalize(f.path.replace(/\\/g, '/'));
       if (seen.has(norm)) errors.push('duplicate manifest file path: ' + f.path);
       seen.add(norm);
     }
@@ -162,6 +201,29 @@ function verifyReleaseManifestInner(manifest, sigDoc, options) {
     let realBase = absBase;
     try { realBase = fs.realpathSync(absBase); } catch (e) { realBase = absBase; }
     for (const f of manifest.files) {
+      // Wave G (G5): check every intermediate directory component for symlinks escaping baseDir.
+      const parts = f.path.replace(/\\/g, '/').split('/').filter(Boolean);
+      let curPath = absBase;
+      let escapedComponent = false;
+      for (let pi = 0; pi < parts.length - 1; pi++) {
+        curPath = path.join(curPath, parts[pi]);
+        try {
+          const lst = fs.lstatSync(curPath);
+          if (lst.isSymbolicLink()) {
+            const realComp = fs.realpathSync(curPath);
+            if (realComp !== realBase && !realComp.startsWith(realBase + path.sep)) {
+              errors.push('manifest directory component symlink resolves outside base directory: ' + f.path);
+              escapedComponent = true;
+              break;
+            }
+          }
+        } catch (e) {
+          // Non-existent intermediate component will be caught by missing file check below.
+          break;
+        }
+      }
+      if (escapedComponent) continue;
+
       const full = path.join(absBase, f.path);
       if (!fs.existsSync(full)) {
         errors.push('missing file: ' + f.path);

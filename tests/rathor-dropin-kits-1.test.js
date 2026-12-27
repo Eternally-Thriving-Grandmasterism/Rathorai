@@ -130,6 +130,44 @@ NOTICE_FILES.concat(['tools/rathor-mcp/README.md']).forEach(function (rel) {
   TOOLS.forEach(function (t) { check(rel + ' documents ' + t, text.indexOf(t) !== -1); });
 });
 
+
+/* 3c. Wave G (G3): parse stated tool counts (digits and English words) and assert against live tools/list */
+var NUMBER_WORDS = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20
+};
+function extractStatedToolCounts(text) {
+  var counts = [];
+  var re = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty)\s+tools\b/gi;
+  var m;
+  while ((m = re.exec(text)) !== null) {
+    var raw = m[1].toLowerCase();
+    var n = /^\d+$/.test(raw) ? parseInt(raw, 10) : NUMBER_WORDS[raw];
+    if (typeof n === 'number' && !isNaN(n)) counts.push({ raw: m[0], count: n });
+  }
+  return counts;
+}
+function checkReadmeToolCountsAgainstLive(liveNames) {
+  var liveCount = liveNames.length;
+  // Self-check: stale count detection works for both digit and word forms
+  var staleDigit = extractStatedToolCounts('The server exposes 4 tools:').map(function (c) { return c.count; });
+  var staleWord = extractStatedToolCounts('The server exposes eight tools:').map(function (c) { return c.count; });
+  check('G3 self-check detects stale digit tool count against live count (' + liveCount + ')', staleDigit.length === 1 && staleDigit[0] !== liveCount);
+  check('G3 self-check detects stale word tool count against live count (' + liveCount + ')', staleWord.length === 1 && staleWord[0] !== liveCount);
+
+  NOTICE_FILES.concat(['tools/rathor-mcp/README.md']).forEach(function (rel) {
+    var text = fs.existsSync(path.join(ROOT, rel)) ? read(rel) : '';
+    var stated = extractStatedToolCounts(text);
+    check(rel + ' states a numeric/word tool count', stated.length >= 1, 'none found');
+    stated.forEach(function (s) {
+      check(rel + ' stated tool count "' + s.raw + '" matches live tools/list (' + liveCount + ')', s.count === liveCount, 'stated=' + s.count + ' live=' + liveCount);
+    });
+    liveNames.forEach(function (t) {
+      check(rel + ' documents live tools/list entry ' + t, text.indexOf(t) !== -1);
+    });
+  });
+}
+
 /* 4. End-to-end stdio smoke test from each project-level template */
 function smoke(rel) {
   return new Promise(function (resolve) {
@@ -145,6 +183,7 @@ function smoke(rel) {
     var nextId = 1;
     var stderr = '';
     var badStdout = 0;
+    var liveToolNames = [];
     child.stderr.on('data', function (d) { stderr += d; });
     var rl = readline.createInterface({ input: child.stdout });
     rl.on('line', function (line) {
@@ -174,6 +213,7 @@ function smoke(rel) {
         send({ jsonrpc: '2.0', method: 'notifications/initialized' });
         var list = await request('tools/list');
         var names = list.result && Array.isArray(list.result.tools) ? list.result.tools.map(function (t) { return t.name; }) : [];
+        liveToolNames = names;
         TOOLS.forEach(function (t) { check(rel + ' smoke: tools/list includes ' + t, names.indexOf(t) !== -1, names.join(',')); });
         check(rel + ' smoke: tools/list has exactly 9 tools', names.length === 9, String(names.length));
         var rep = toolJson(await request('tools/call', { name: 'rathor_replay_demo', arguments: {} }));
@@ -191,7 +231,7 @@ function smoke(rel) {
           clearTimeout(kill);
           check(rel + ' smoke: server exits cleanly on stdin close', code === 0, 'code ' + code);
           try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
-          resolve();
+          resolve(liveToolNames);
         });
       }
     })();
@@ -199,10 +239,11 @@ function smoke(rel) {
 }
 
 (async function () {
-  await smoke('kits/claude/mcp.example.json');
+  var liveNames = await smoke('kits/claude/mcp.example.json');
   await smoke('kits/cursor/mcp.example.json');
   await smoke('kits/windsurf/mcp.example.json');
   await smoke('kits/generic-stdio/mcp.example.json');
+  checkReadmeToolCountsAgainstLive(Array.isArray(liveNames) ? liveNames : []);
   console.log('\n' + passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 })();

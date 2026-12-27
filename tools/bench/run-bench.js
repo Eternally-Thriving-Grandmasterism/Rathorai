@@ -7,6 +7,7 @@
 
 const cp = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { performance } = require('perf_hooks');
 const adapterLib = require('../foundry-adapter/lib');
@@ -139,6 +140,27 @@ function benchMercySecurityRust() {
   };
 }
 
+
+/**
+ * Wave G (G2): Capture deterministic hardware/CI runner profile metadata alongside benchmarks.
+ */
+function captureRunnerProfile() {
+  const cpus = os.cpus() || [];
+  const isGh = process.env.GITHUB_ACTIONS === 'true';
+  return {
+    provider: isGh ? 'github-actions' : 'local',
+    runner_label: isGh ? (process.env.RUNNER_OS || 'linux').toLowerCase() : 'local',
+    runner_image: process.env.ImageOS || null,
+    runner_image_version: process.env.ImageVersion || null,
+    platform: process.platform + '-' + process.arch,
+    node_version: process.version,
+    cpu_count: cpus.length,
+    cpu_model: cpus[0] && cpus[0].model ? String(cpus[0].model).trim() : null,
+    source_run_id: process.env.GITHUB_RUN_ID || null,
+    source_commit: process.env.GITHUB_SHA || null,
+  };
+}
+
 function runAll(options) {
   const opts = options || {};
   const evaluate = benchEvaluate(opts.evalIters || 500);
@@ -149,6 +171,7 @@ function runAll(options) {
     schema: 'RT-BENCH-v1',
     node_version: process.version,
     platform: process.platform + '-' + process.arch,
+    runner_profile: captureRunnerProfile(),
     determinism,
     benchmarks: {
       foundry_adapter_evaluate: evaluate,
@@ -231,6 +254,8 @@ function compareToBaseline(report, baseline, maxRegressionPct) {
   const sources = Array.from(new Set(Object.values(metrics).map((m) => m.tolerance_source))).sort();
   return {
     schema: 'RT-BENCH-REGRESSION-v1',
+    baseline_runner_profile: baseline.runner_profile || null,
+    live_runner_profile: report.runner_profile || null,
     max_regression_pct: override !== null ? override : (typeof tol.default_max_regression_pct === 'number' ? tol.default_max_regression_pct : DEFAULT_MAX_REGRESSION_PCT),
     tolerance_sources: sources,
     metrics,
@@ -313,4 +338,4 @@ function main(argv) {
 
 if (require.main === module) main(process.argv);
 
-module.exports = { runAll, checkDeterminism, benchEvaluate, benchVerify, compareToBaseline, metricTolerance, DEFAULT_MAX_REGRESSION_PCT };
+module.exports = { runAll, checkDeterminism, benchEvaluate, benchVerify, compareToBaseline, metricTolerance, captureRunnerProfile, DEFAULT_MAX_REGRESSION_PCT };

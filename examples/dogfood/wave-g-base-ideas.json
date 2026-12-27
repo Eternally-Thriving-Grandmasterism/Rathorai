@@ -1,0 +1,73 @@
+{
+  "base_ideas": [
+    {
+      "text": "Resolve unknown third-party cargo licenses offline from checksum-pinned vendored license metadata or cargo metadata when the local registry cache lacks a crate manifest",
+      "sources": [
+        "tools/sbom/generate-sbom.js",
+        "tools/sbom/cargo-licenses.lock.json",
+        "Cargo.lock"
+      ],
+      "evidence": "Wave G SBOM audit: 24 cross-platform/optional crates and cold CI runners now resolve 212/212 third-party licenses offline with zero unknown"
+    },
+    {
+      "text": "Refresh tools/bench/baseline.json from a pinned CI runner profile and record runner_profile beside per-metric tolerances in baseline and comparison reports",
+      "sources": [
+        "tools/bench/baseline.json",
+        "tools/bench/run-bench.js"
+      ],
+      "evidence": "Wave G refreshed baseline.json from GitHub Actions ubuntu-latest (ubuntu-26.04, Node v22.24.0, run 52045314577)"
+    },
+    {
+      "text": "Assert kit and MCP README tool counts against the live tools/list response so stale numeric or word tool counts fail the drop-in kit test",
+      "sources": [
+        "tests/rathor-dropin-kits-1.test.js",
+        "tools/rathor-mcp/server.js",
+        "kits/README.md"
+      ],
+      "evidence": "Wave G drop-in kit test now extracts live tools/list names and checks all 6 READMEs against the live count"
+    },
+    {
+      "text": "Add a strict vendored license lock drift check to tools/sbom/generate-sbom.js so Cargo.lock updates without matching checksum-pinned entries fail the SBOM audit",
+      "sources": [
+        "tools/sbom/generate-sbom.js",
+        "tools/sbom/cargo-licenses.lock.json",
+        "Cargo.lock"
+      ],
+      "evidence": "Wave G vendored lock resolves 120/120 cargo crates today; adding a drift flag prevents future Cargo.lock bumps from silently reverting to unknown"
+    },
+    {
+      "text": "Harden tools/provenance/lib.js buildReleaseManifest to refuse or skip symlinks escaping targetDir at manifest creation time in addition to verify-time checks",
+      "sources": [
+        "tools/provenance/lib.js",
+        "tools/fuzz/corpus/provenance-manifest-corpus.json"
+      ],
+      "evidence": "Wave G hardened verifyReleaseManifest against symlinked directories and URL-encoded traversal; buildReleaseManifest walkDeterministic only checks ent.isDirectory/isFile"
+    },
+    {
+      "text": "Assert docs/integrations/DOGFOOD-SELF-AUDIT.md stage names and stage count against live tools/dogfood/lib.js output in tests/dogfood-self-audit-1.test.js",
+      "sources": [
+        "docs/integrations/DOGFOOD-SELF-AUDIT.md",
+        "tools/dogfood/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Wave G updated DOGFOOD-SELF-AUDIT.md from 7 to 9 stages by hand; an automated test prevents doc drift when future stages are added"
+    },
+    {
+      "text": "Add a deterministic --update-baseline helper to tools/bench/run-bench.js that refreshes metrics and runner_profile from a CI report while preserving per-metric tolerances",
+      "sources": [
+        "tools/bench/run-bench.js",
+        "tools/bench/baseline.json"
+      ],
+      "evidence": "Wave G refreshed baseline.json manually from CI run logs; a CLI helper makes future runner-image upgrades repeatable"
+    },
+    {
+      "text": "Surface vendored_license_lock_found and license_sources breakdown in the MCP sbom_audit tool response and assert them in tests/rathor-mcp-stdio-1.test.js",
+      "sources": [
+        "tools/rathor-mcp/server.js",
+        "tools/sbom/generate-sbom.js",
+        "tests/rathor-mcp-stdio-1.test.js"
+      ],
+      "evidence": "Wave G added vendored_license_lock_found and license_sources to auditThirdPartyLicenses; exposing them via MCP sbom_audit gives clients full offline provenance"
+    }
+  ]
+}

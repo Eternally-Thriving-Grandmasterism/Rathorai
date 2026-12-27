@@ -170,6 +170,58 @@ try {
     assert.strictEqual(badRes.ok, false);
     assert.ok(badRes.errors.some((e) => e.includes('checksum mismatch')));
   });
+
+  test('Wave G (G5): rejects URL-encoded traversal, normalized duplicate paths, and symlinked directory escapes', () => {
+    const k = prov.generateEd25519Keypair({ key_id: 'g5-k1', status: 'active' });
+    const kr = prov.buildKeyring([k.keyring_entry]);
+    const relDir = path.join(tmp, 'g5-release');
+    fs.mkdirSync(relDir, { recursive: true });
+    fs.writeFileSync(path.join(relDir, 'ok.txt'), 'ok-content\n');
+    const outsideFile = path.join(tmp, 'g5-outside.txt');
+    fs.writeFileSync(outsideFile, 'outside-secret\n');
+
+    const base = prov.buildReleaseManifest(relDir, { name: 'g5', version: '0.1.0', created_utc: '2026-12-26T00:00:00Z' });
+    const { canonical, sha256 } = require('../tools/rathor-cli/verify');
+    const resign = (m) => {
+      const w = {};
+      for (const kk of Object.keys(m)) if (kk !== 'root_sha256') w[kk] = m[kk];
+      m.root_sha256 = sha256(canonical(w));
+      return prov.signReleaseManifest(m, k.private_key_pem, { key_id: 'g5-k1' });
+    };
+
+    // URL-encoded and double-encoded traversal rejected structurally (even without baseDir)
+    for (const badPath of ['%2e%2e/g5-outside.txt', '%2e%2e%2fg5-outside.txt', '%252e%252e/g5-outside.txt', '..%5cg5-outside.txt']) {
+      const m = JSON.parse(JSON.stringify(base));
+      m.files[0].path = badPath;
+      const s = resign(m);
+      const res = prov.verifyReleaseManifest(m, s, { keyring: kr, requireSignature: true, asOfUtc: '2026-12-26T12:00:00Z' });
+      assert.strictEqual(res.ok, false, 'must reject encoded traversal: ' + badPath);
+      assert.ok(res.errors.some((e) => e.includes('escapes base directory')), res.errors.join('; '));
+    }
+
+    // Normalized duplicate path (ok.txt + ./ok.txt) rejected
+    {
+      const m = JSON.parse(JSON.stringify(base));
+      m.files.push({ path: './ok.txt', bytes: m.files[0].bytes, sha256: m.files[0].sha256 });
+      m.file_count = m.files.length;
+      const s = resign(m);
+      const res = prov.verifyReleaseManifest(m, s, { baseDir: relDir, keyring: kr, requireSignature: true, asOfUtc: '2026-12-26T12:00:00Z' });
+      assert.strictEqual(res.ok, false, 'must reject ./ok.txt normalized duplicate');
+      assert.ok(res.errors.some((e) => e.includes('duplicate manifest file path')), res.errors.join('; '));
+    }
+
+    // Symlinked directory component resolving outside baseDir rejected with explicit directory symlink error
+    {
+      const linkDir = path.join(relDir, 'extdir');
+      fs.symlinkSync(tmp, linkDir);
+      const m = JSON.parse(JSON.stringify(base));
+      m.files[0].path = 'extdir/g5-outside.txt';
+      const s = resign(m);
+      const res = prov.verifyReleaseManifest(m, s, { baseDir: relDir, keyring: kr, requireSignature: true, asOfUtc: '2026-12-26T12:00:00Z' });
+      assert.strictEqual(res.ok, false, 'must reject symlinked directory escape');
+      assert.ok(res.errors.some((e) => e.includes('directory component symlink resolves outside base directory')), res.errors.join('; '));
+    }
+  });
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }

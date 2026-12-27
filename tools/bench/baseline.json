@@ -1,7 +1,18 @@
 {
   "schema": "RT-BENCH-v1",
-  "node_version": "v24.24.0",
+  "node_version": "v22.24.0",
   "platform": "linux-x64",
+  "runner_profile": {
+    "provider": "github-actions",
+    "runner_label": "ubuntu-latest",
+    "runner_image": "ubuntu-26.04",
+    "runner_image_version": "20261214.36.1",
+    "platform": "linux-x64",
+    "node_version": "v22.24.0",
+    "source_run_id": "52045314577",
+    "source_commit": "0dda0d3407f1dec3d46e7e9b9a5d15233340ec3a",
+    "captured_utc": "2026-12-27T02:38:13Z"
+  },
   "determinism": {
     "runs": 10,
     "deterministic": true,
@@ -11,25 +22,21 @@
   "benchmarks": {
     "foundry_adapter_evaluate": {
       "iterations": 500,
-      "total_ms": 12.69,
-      "ops_per_sec": 39412.4,
-      "p50_ms": 0.014,
-      "p95_ms": 0.0504
+      "total_ms": 10.76,
+      "ops_per_sec": 46449.3
     },
     "rt_receipt_v1_verify_10": {
       "iterations": 200,
       "receipts_per_bundle": 10,
-      "total_ms": 17.71,
-      "ops_per_sec": 11290.9,
-      "p50_ms": 0.0701,
-      "p95_ms": 0.1856,
+      "total_ms": 18.19,
+      "ops_per_sec": 10993.6,
       "head_hash": "f63fe3939645a4600dc481895c8ff30a02528cd2b83e1e92ffab38f7436f6708"
     },
     "mercy_security_scan_rust": {
       "available": true,
       "iterations": 500,
-      "elapsed_ms": 74.59,
-      "ops_per_sec": 6702.9
+      "elapsed_ms": 60.23,
+      "ops_per_sec": 8302.2
     }
   },
   "tolerances": {
@@ -49,6 +56,6 @@
         "determinism_required": true
       }
     },
-    "note": "DRAFT Wave F (F3): generous per-metric hardware tolerances so different runners do not false-fail; determinism head_hash match is always strict. CLI --max-regression-pct overrides every metric."
+    "note": "DRAFT Wave G (G2): Baseline refreshed from pinned GitHub Actions ubuntu-latest (ubuntu-26.04, Node v22.24.0, run 52045314577) with runner_profile recorded beside per-metric hardware tolerances; determinism head_hash match is always strict. CLI --max-regression-pct overrides every metric."
   }
 }
