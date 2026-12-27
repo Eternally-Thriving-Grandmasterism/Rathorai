@@ -689,6 +689,61 @@ try {
     assert.strictEqual(councilSt && councilSt.engine_record && councilSt.engine_record.mode, 'node-fallback');
   });
 
+  test('Wave M (M1): Makefile sbom target runs --check-vendored-sync --strict-extra and passes offline', () => {
+    const mk = fs.readFileSync(path.join(repoRoot, 'Makefile'), 'utf8');
+    const recipe = mk.match(/^sbom:\s*\r?\n((?:\t.*\r?\n?)+)/m);
+    assert.ok(recipe, 'Makefile must define an sbom target');
+    assert.ok(recipe[1].includes('tools/sbom/generate-sbom.js'), 'sbom target must invoke tools/sbom/generate-sbom.js');
+    assert.ok(recipe[1].includes('--check-vendored-sync'), 'sbom target must pass --check-vendored-sync');
+    assert.ok(recipe[1].includes('--strict-extra'), 'sbom target must pass --strict-extra');
+    const mkRes = run('make', ['sbom']);
+    assert.strictEqual(mkRes.status, 0, mkRes.stderr + mkRes.stdout);
+    assert.ok(mkRes.stdout.includes('vendored_sync=ok'), 'make sbom must report vendored_sync=ok: ' + mkRes.stdout);
+  });
+
+  test('Wave M (M2): unsigned RT-RECEIPT-v1 dogfood bundle fails closed under rathor verify --require-signature', () => {
+    const uDir = path.join(tmpDir, 'unsigned-require-sig');
+    const df = run(process.execPath, [rathorCli, 'dogfood', '--out', uDir, '--no-rust', '--json']);
+    assert.strictEqual(df.status, 0, df.stderr + df.stdout);
+    assert.ok(!fs.existsSync(path.join(uDir, 'signature.json')), 'unsigned bundle must not contain signature.json');
+    const plain = run(process.execPath, [rathorCli, 'verify', uDir, '--json']);
+    assert.strictEqual(plain.status, 0, plain.stderr + plain.stdout);
+    assert.strictEqual(JSON.parse(plain.stdout).ok, true);
+    const req = run(process.execPath, [rathorCli, 'verify', uDir, '--require-signature', '--json']);
+    assert.notStrictEqual(req.status, 0, 'unsigned bundle must fail rathor verify --require-signature');
+    const reqJson = JSON.parse(req.stdout);
+    assert.strictEqual(reqJson.ok, false);
+    assert.ok(reqJson.errors.some((e) => /signature\.json missing/.test(e)), 'expected signature.json missing error: ' + req.stdout);
+    assert.strictEqual(reqJson.signature && reqJson.signature.valid, false);
+  });
+
+  test('Wave M (M3): bench_baseline_tolerance_check engine_record records pinned baseline_runner_profile and tolerance_sources', () => {
+    const bDir = path.join(tmpDir, 'bench-profile');
+    const df = run(process.execPath, [rathorCli, 'dogfood', '--out', bDir, '--no-rust', '--json']);
+    assert.strictEqual(df.status, 0, df.stderr + df.stdout);
+    const receipts = fs.readFileSync(path.join(bDir, 'receipts.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    const st = receipts.find((x) => x.action === 'bench_baseline_tolerance_check');
+    assert.ok(st, 'bench_baseline_tolerance_check receipt present');
+    const er = st.engine_record;
+    const baseline = JSON.parse(fs.readFileSync(path.join(repoRoot, 'tools/bench/baseline.json'), 'utf8'));
+    assert.deepStrictEqual(er.baseline_runner_profile, baseline.runner_profile, 'baseline_runner_profile must equal pinned tools/bench/baseline.json runner_profile');
+    const expectedSources = Array.from(new Set(Object.values(er.tolerances).map((t) => t.tolerance_source))).sort();
+    assert.deepStrictEqual(er.tolerance_sources, expectedSources, 'tolerance_sources must be the sorted unique per-metric tolerance sources');
+    assert.ok(er.tolerance_sources.includes('baseline_metric'), 'tolerance_sources must include baseline_metric');
+    const bDir2 = path.join(tmpDir, 'bench-profile-2');
+    const df2 = run(process.execPath, [rathorCli, 'dogfood', '--out', bDir2, '--no-rust', '--json']);
+    assert.strictEqual(df2.status, 0, df2.stderr + df2.stdout);
+    assert.strictEqual(JSON.parse(df.stdout).head_hash, JSON.parse(df2.stdout).head_hash, 'head_hash stays deterministic with runner_profile metadata');
+  });
+
+  test('Wave M (M5): offline CI workflow parity keeps core self-audit suites in .github/workflows/ci.yml', () => {
+    const ci = fs.readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+    for (const needle of ['./scripts/dogfood.sh', 'tests/dogfood-self-audit-1.test.js', 'tests/sbom-generator-1.test.js', 'tests/fuzz-regression-1.test.js']) {
+      assert.ok(ci.includes(needle), '.github/workflows/ci.yml must run ' + needle);
+    }
+    assert.ok(/^\s*pull_request:/m.test(ci) && /^\s*push:/m.test(ci), 'ci.yml must trigger on push and pull_request');
+  });
+
   console.log('ALL ' + passed + ' WAVE D DOGFOOD TESTS PASSED');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

@@ -502,6 +502,9 @@ function stageBenchBaselineTolerance(repoRoot) {
         metrics_compared: Boolean(compared),
         throughput_within_tolerance: Boolean(throughputOk),
         tolerances: Object.fromEntries(Object.keys(cmp.metrics).sort().map((k) => [k, { max_regression_pct: cmp.metrics[k].max_regression_pct, tolerance_source: cmp.metrics[k].tolerance_source }])),
+        // Wave M (M3): pinned baseline runner_profile + sorted tolerance_sources keep the receipt self-describing (no wall-clock values).
+        baseline_runner_profile: baseline.runner_profile && typeof baseline.runner_profile === 'object' ? baseline.runner_profile : null,
+        tolerance_sources: Array.from(new Set(Object.keys(cmp.metrics).map((k) => cmp.metrics[k].tolerance_source).filter((v) => typeof v === 'string'))).sort(),
       },
     };
   } catch (e) {

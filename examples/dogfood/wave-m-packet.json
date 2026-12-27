@@ -1,0 +1,147 @@
+{
+  "schema": "INNOVATE-LOCK-1",
+  "project": "rathorai-wave-m-dogfood",
+  "base_idea_count": 8,
+  "seeds": [
+    {
+      "rank": 1,
+      "title": "baseline: Add a negative rathor verify --require-signat... × Expose bench_baseline_tolerance_check baselin...",
+      "summary": "Seed from 2 base ideas: Add a negative rathor verify --require-signature test on an unsigned RT-RECEIPT-v1 dogfood bundle... | Expose bench_baseline_tolerance_check baseline_runner_profile and tolerance_sources in MCP dogfoo.... Shared themes: baseline, bench, check, dogfood, profile, rathor.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/bench/baseline.json",
+        "tools/dogfood/lib.js",
+        "tools/rathor-cli/verify.js",
+        "tools/rathor-mcp/server.js",
+        "tools/rathor-mcp/test.js"
+      ],
+      "kill_test": "Falsify \"Add a negative rathor verify --require-signature test on an unsigned RT-RECEI...\" and \"Expose bench_baseline_tolerance_check baseline_runner_profile and tolerance_s...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 2,
+      "title": "closed: Reject non-ISO-8601 rathor dogfood --timestam... × Reject non-ISO-8601 rathor sbom --timestamp v...",
+      "summary": "Seed from 2 base ideas: Reject non-ISO-8601 rathor dogfood --timestamp values fail closed and add a negative CLI test in ... | Reject non-ISO-8601 rathor sbom --timestamp values fail closed and add a negative CLI test. Shared themes: closed, negative, rathor, reject, timestamp, values.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tests/sbom-generator-1.test.js",
+        "tools/dogfood/cli.js",
+        "tools/rathor-cli/cli.js",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Reject non-ISO-8601 rathor dogfood --timestamp values fail closed and add a n...\" and \"Reject non-ISO-8601 rathor sbom --timestamp values fail closed and add a nega...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 3,
+      "title": "check: Add an offline parity test asserting make sbo... × Update the Makefile sbom target to run --chec...",
+      "summary": "Seed from 2 base ideas: Add an offline parity test asserting make sbom and rathor sbom --check-vendored-sync --strict-ext... | Update the Makefile sbom target to run --check-vendored-sync --strict-extra and assert it in test.... Shared themes: check, extra, strict, vendored.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "Makefile",
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/rathor-cli/cli.js",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Add an offline parity test asserting make sbom and rathor sbom --check-vendor...\" and \"Update the Makefile sbom target to run --check-vendored-sync --strict-extra a...\". Look first in \"Makefile\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    }
+  ],
+  "claim_tier_gate": {
+    "passed": true,
+    "failures": []
+  },
+  "fenca_audit": {
+    "passed": true,
+    "exit_code": 0,
+    "seed_reports": [
+      {
+        "rank": 1,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 2,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 3,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      }
+    ]
+  },
+  "screen_name": {
+    "executed": false,
+    "passed": true,
+    "exit_code": 0,
+    "names": [],
+    "cast": [],
+    "output": "No new candidate names supplied."
+  },
+  "kill_test_log": [
+    {
+      "rank": 1,
+      "title": "baseline: Add a negative rathor verify --require-signat... × Expose bench_baseline_tolerance_check baselin...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add a negative rathor verify --require-signature test on an unsigned RT-RECEI...\" and \"Expose bench_baseline_tolerance_check baseline_runner_profile and tolerance_s...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 2,
+      "title": "closed: Reject non-ISO-8601 rathor dogfood --timestam... × Reject non-ISO-8601 rathor sbom --timestamp v...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Reject non-ISO-8601 rathor dogfood --timestamp values fail closed and add a n...\" and \"Reject non-ISO-8601 rathor sbom --timestamp values fail closed and add a nega...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 3,
+      "title": "check: Add an offline parity test asserting make sbo... × Update the Makefile sbom target to run --chec...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add an offline parity test asserting make sbom and rathor sbom --check-vendor...\" and \"Update the Makefile sbom target to run --check-vendored-sync --strict-extra a...\". Look first in \"Makefile\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    }
+  ],
+  "mercy_check": {
+    "required": true,
+    "status": "PENDING",
+    "reviewer": null,
+    "note": "Confirm zero cruelty, zero overclaim, and clean attribution before production."
+  },
+  "recycler_summary": {
+    "carried_forward_count": 7
+  },
+  "passed": true,
+  "failures": [],
+  "packet_sha256": "8771ea2109f9dbf0833bef0f910ab1facdf5d1a4f8fe7337a9637b2aca15b36f"
+}

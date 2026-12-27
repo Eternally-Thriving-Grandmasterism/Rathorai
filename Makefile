@@ -24,7 +24,7 @@ fuzz:
 	cargo test -p mercy-security --test fuzz_regression_corpus --locked
 
 sbom:
-	node tools/sbom/generate-sbom.js --out /tmp/rathorai-sbom.cdx.json
+	node tools/sbom/generate-sbom.js --out /tmp/rathorai-sbom.cdx.json --check-vendored-sync --strict-extra
 
 dogfood:
 	./scripts/dogfood.sh
