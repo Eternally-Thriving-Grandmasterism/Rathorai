@@ -21,6 +21,23 @@ function percentile(sorted, p) {
   return Number(sorted[idx].toFixed(4));
 }
 
+// Foundation timing fix: wall-clock throughput on a shared or loaded machine is
+// noisy (scheduler preemption, CPU contention, cold JIT), and a single short
+// timed loop can dip past the baseline tolerance even when nothing regressed.
+// Each throughput metric is therefore measured as:
+//   1. one untimed warmup loop (same iteration count) to settle JIT and caches;
+//   2. TIMING_ROUNDS timed loops of the same iteration count;
+//   3. the median round by ops_per_sec is reported.
+// The reported fields keep their meaning: iterations is the per-round count,
+// total_ms / ops_per_sec / p50_ms / p95_ms describe the median round.
+// Baseline tolerances are unchanged; a genuine slowdown still moves the median.
+const TIMING_ROUNDS = 7;
+
+function medianRound(rounds) {
+  const sorted = rounds.slice().sort((a, b) => a.ops_per_sec - b.ops_per_sec);
+  return sorted[Math.floor(sorted.length / 2)];
+}
+
 function benchEvaluate(iterations) {
   const policy = adapterLib.loadPolicyPack('default-governance');
   const req = {
@@ -31,22 +48,35 @@ function benchEvaluate(iterations) {
     jurisdiction: 'CA-ON',
     policy_checks: { impact: 'low', human_approved: false },
   };
-  const samples = [];
-  const t0 = performance.now();
-  for (let i = 0; i < iterations; i++) {
-    const s = performance.now();
-    const r = adapterLib.evaluate(req, policy);
-    samples.push(performance.now() - s);
-    if (r.decision !== 'ALLOW') throw new Error('unexpected decision in bench');
-  }
-  const totalMs = performance.now() - t0;
-  samples.sort((a, b) => a - b);
+  const runLoop = () => {
+    const samples = [];
+    const t0 = performance.now();
+    for (let i = 0; i < iterations; i++) {
+      const s = performance.now();
+      const r = adapterLib.evaluate(req, policy);
+      samples.push(performance.now() - s);
+      if (r.decision !== 'ALLOW') throw new Error('unexpected decision in bench');
+    }
+    const totalMs = performance.now() - t0;
+    samples.sort((a, b) => a - b);
+    return { totalMs, samples, ops_per_sec: iterations / (totalMs / 1000) };
+  };
+  runLoop(); // untimed warmup
+  const rounds = [];
+  for (let k = 0; k < TIMING_ROUNDS; k++) rounds.push(runLoop());
+  const median = medianRound(rounds);
   return {
     iterations,
-    total_ms: Number(totalMs.toFixed(2)),
-    ops_per_sec: Number((iterations / (totalMs / 1000)).toFixed(1)),
-    p50_ms: percentile(samples, 50),
-    p95_ms: percentile(samples, 95),
+    total_ms: Number(median.totalMs.toFixed(2)),
+    ops_per_sec: Number((iterations / (median.totalMs / 1000)).toFixed(1)),
+    p50_ms: percentile(median.samples, 50),
+    p95_ms: percentile(median.samples, 95),
+    timing: {
+      warmup_loops: 1,
+      rounds: TIMING_ROUNDS,
+      statistic: 'median',
+      rounds_ops_per_sec: rounds.map((r) => Number(r.ops_per_sec.toFixed(1))),
+    },
   };
 }
 
@@ -66,24 +96,37 @@ function benchVerify(iterations) {
     });
   }
   const built = rathorVerify.buildRtReceiptBundle(entries, null);
-  const samples = [];
-  const t0 = performance.now();
-  for (let i = 0; i < iterations; i++) {
-    const s = performance.now();
-    const v = rathorVerify.verifyRtReceiptJsonl(built.receiptsText, built.manifest);
-    samples.push(performance.now() - s);
-    if (!v.ok) throw new Error('verify failed in bench');
-  }
-  const totalMs = performance.now() - t0;
-  samples.sort((a, b) => a - b);
+  const runLoop = () => {
+    const samples = [];
+    const t0 = performance.now();
+    for (let i = 0; i < iterations; i++) {
+      const s = performance.now();
+      const v = rathorVerify.verifyRtReceiptJsonl(built.receiptsText, built.manifest);
+      samples.push(performance.now() - s);
+      if (!v.ok) throw new Error('verify failed in bench');
+    }
+    const totalMs = performance.now() - t0;
+    samples.sort((a, b) => a - b);
+    return { totalMs, samples, ops_per_sec: iterations / (totalMs / 1000) };
+  };
+  runLoop(); // untimed warmup
+  const rounds = [];
+  for (let k = 0; k < TIMING_ROUNDS; k++) rounds.push(runLoop());
+  const median = medianRound(rounds);
   return {
     iterations,
     receipts_per_bundle: 10,
-    total_ms: Number(totalMs.toFixed(2)),
-    ops_per_sec: Number((iterations / (totalMs / 1000)).toFixed(1)),
-    p50_ms: percentile(samples, 50),
-    p95_ms: percentile(samples, 95),
+    total_ms: Number(median.totalMs.toFixed(2)),
+    ops_per_sec: Number((iterations / (median.totalMs / 1000)).toFixed(1)),
+    p50_ms: percentile(median.samples, 50),
+    p95_ms: percentile(median.samples, 95),
     head_hash: built.manifest.head_hash,
+    timing: {
+      warmup_loops: 1,
+      rounds: TIMING_ROUNDS,
+      statistic: 'median',
+      rounds_ops_per_sec: rounds.map((r) => Number(r.ops_per_sec.toFixed(1))),
+    },
   };
 }
 
@@ -412,4 +455,4 @@ function main(argv) {
 
 if (require.main === module) main(process.argv);
 
-module.exports = { runAll, checkDeterminism, benchEvaluate, benchVerify, compareToBaseline, metricTolerance, captureRunnerProfile, mergeBaselineUpdate, DEFAULT_MAX_REGRESSION_PCT };
+module.exports = { TIMING_ROUNDS, medianRound, runAll, checkDeterminism, benchEvaluate, benchVerify, compareToBaseline, metricTolerance, captureRunnerProfile, mergeBaselineUpdate, DEFAULT_MAX_REGRESSION_PCT };

@@ -6,7 +6,7 @@ const path = require('path');
 const cp = require('child_process');
 const fs = require('fs');
 const os = require('os');
-const { runAll, checkDeterminism, compareToBaseline, mergeBaselineUpdate } = require('../tools/bench/run-bench');
+const { runAll, checkDeterminism, compareToBaseline, mergeBaselineUpdate, medianRound, TIMING_ROUNDS } = require('../tools/bench/run-bench');
 
 console.log('=== bench-determinism-1.test.js ===');
 const det = checkDeterminism(10);
@@ -168,4 +168,25 @@ try {
 }
 console.log('  PASS  Wave H (H4): --update-baseline refreshes metrics & runner_profile while preserving tolerances');
 
-console.log('\n13 passed, 0 failed');
+
+// Foundation timing fix: throughput metrics are one untimed warmup plus the
+// median of TIMING_ROUNDS timed rounds. Tolerances are not changed.
+assert.strictEqual(TIMING_ROUNDS, 7, 'throughput is measured over 7 timed rounds');
+assert.strictEqual(TIMING_ROUNDS % 2, 1, 'odd round count gives a single median round');
+assert.strictEqual(medianRound([{ ops_per_sec: 5 }, { ops_per_sec: 100 }, { ops_per_sec: 1 }, { ops_per_sec: 4 }, { ops_per_sec: 6 }]).ops_per_sec, 5, 'median ignores a single fast or slow outlier round');
+for (const key of ['foundry_adapter_evaluate', 'rt_receipt_v1_verify_10']) {
+  const t = rep.benchmarks[key].timing;
+  assert.ok(t, key + ' reports timing metadata');
+  assert.strictEqual(t.warmup_loops, 1, key + ' uses one untimed warmup loop');
+  assert.strictEqual(t.rounds, TIMING_ROUNDS, key + ' records the round count');
+  assert.strictEqual(t.statistic, 'median', key + ' reports the median round');
+  assert.strictEqual(t.rounds_ops_per_sec.length, TIMING_ROUNDS, key + ' records every round');
+  const sorted = t.rounds_ops_per_sec.slice().sort((a, b) => a - b);
+  const med = sorted[Math.floor(sorted.length / 2)];
+  assert.ok(Math.abs(rep.benchmarks[key].ops_per_sec - med) <= 0.1, key + ' ops_per_sec must be the median round (' + rep.benchmarks[key].ops_per_sec + ' vs ' + med + ')');
+}
+assert.strictEqual(baseline.tolerances.metrics.foundry_adapter_evaluate.max_regression_pct, 75, 'foundry_adapter_evaluate tolerance unchanged at 75%');
+assert.strictEqual(baseline.tolerances.metrics.rt_receipt_v1_verify_10.max_regression_pct, 75, 'rt_receipt_v1_verify_10 tolerance unchanged at 75%');
+console.log('  PASS  Foundation timing fix: warmup + median of 7 rounds reported, baseline tolerances unchanged');
+
+console.log('\n14 passed, 0 failed');
