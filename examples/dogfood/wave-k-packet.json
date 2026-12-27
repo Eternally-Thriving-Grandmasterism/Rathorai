@@ -1,0 +1,146 @@
+{
+  "schema": "INNOVATE-LOCK-1",
+  "project": "rathorai-wave-k-dogfood",
+  "base_idea_count": 8,
+  "seeds": [
+    {
+      "rank": 1,
+      "title": "audit: Add a unified rathor provenance verify --keyr... × Add a unified rathor verify --keyring --as-of...",
+      "summary": "Seed from 2 base ideas: Add a unified rathor provenance verify --keyring --as-of key-rotation and revocation CLI smoke te... | Add a unified rathor verify --keyring --as-of --require-signature rotation and revocation CLI tes.... Shared themes: audit, dogfood, keyring, rathor, revocation, rotation, tests, unified.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/provenance/lib.js",
+        "tools/rathor-cli/cli.js",
+        "tools/rathor-cli/verify.js"
+      ],
+      "kill_test": "Falsify \"Add a unified rathor provenance verify --keyring --as-of key-rotation and rev...\" and \"Add a unified rathor verify --keyring --as-of --require-signature rotation an...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 2,
+      "title": "audit: Add a unified rathor dogfood --no-rust --json... × Extend CLI flag and subcommand parity in test...",
+      "summary": "Seed from 2 base ideas: Add a unified rathor dogfood --no-rust --json smoke test in tests/dogfood-self-audit-1.test.js ve... | Extend CLI flag and subcommand parity in tests/dogfood-self-audit-1.test.js across verify, dogfoo.... Shared themes: audit, dogfood, rathor, smoke, tests.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "docs/integrations/DOGFOOD-SELF-AUDIT.md",
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/dogfood/lib.js",
+        "tools/rathor-cli/cli.js"
+      ],
+      "kill_test": "Falsify \"Add a unified rathor dogfood --no-rust --json smoke test in tests/dogfood-sel...\" and \"Extend CLI flag and subcommand parity in tests/dogfood-self-audit-1.test.js a...\". Look first in \"docs/integrations/DOGFOOD-SELF-AUDIT.md\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 3,
+      "title": "audit: Add negative fail-closed tests for unified ra... × Expose fuzz_regression_suites total_cases and...",
+      "summary": "Seed from 2 base ideas: Add negative fail-closed tests for unified rathor policy lint, policy test, and conformance subco... | Expose fuzz_regression_suites total_cases and sbom_lockfile_audit third_party_license_audit summa.... Shared themes: audit, dogfood, rathor.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/adapter-sdk/cli.js",
+        "tools/dogfood/lib.js",
+        "tools/rathor-cli/cli.js",
+        "tools/rathor-mcp/server.js",
+        "tools/rathor-mcp/test.js"
+      ],
+      "kill_test": "Falsify \"Add negative fail-closed tests for unified rathor policy lint, policy test, a...\" and \"Expose fuzz_regression_suites total_cases and sbom_lockfile_audit third_party...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    }
+  ],
+  "claim_tier_gate": {
+    "passed": true,
+    "failures": []
+  },
+  "fenca_audit": {
+    "passed": true,
+    "exit_code": 0,
+    "seed_reports": [
+      {
+        "rank": 1,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 2,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 3,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      }
+    ]
+  },
+  "screen_name": {
+    "executed": false,
+    "passed": true,
+    "exit_code": 0,
+    "names": [],
+    "cast": [],
+    "output": "No new candidate names supplied."
+  },
+  "kill_test_log": [
+    {
+      "rank": 1,
+      "title": "audit: Add a unified rathor provenance verify --keyr... × Add a unified rathor verify --keyring --as-of...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add a unified rathor provenance verify --keyring --as-of key-rotation and rev...\" and \"Add a unified rathor verify --keyring --as-of --require-signature rotation an...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 2,
+      "title": "audit: Add a unified rathor dogfood --no-rust --json... × Extend CLI flag and subcommand parity in test...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add a unified rathor dogfood --no-rust --json smoke test in tests/dogfood-sel...\" and \"Extend CLI flag and subcommand parity in tests/dogfood-self-audit-1.test.js a...\". Look first in \"docs/integrations/DOGFOOD-SELF-AUDIT.md\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 3,
+      "title": "audit: Add negative fail-closed tests for unified ra... × Expose fuzz_regression_suites total_cases and...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add negative fail-closed tests for unified rathor policy lint, policy test, a...\" and \"Expose fuzz_regression_suites total_cases and sbom_lockfile_audit third_party...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    }
+  ],
+  "mercy_check": {
+    "required": true,
+    "status": "PENDING",
+    "reviewer": null,
+    "note": "Confirm zero cruelty, zero overclaim, and clean attribution before production."
+  },
+  "recycler_summary": {
+    "carried_forward_count": 8
+  },
+  "passed": true,
+  "failures": [],
+  "packet_sha256": "7985240de8aa8260c4cda8266d5585642e13ae281248422f4d9918a0b3040d47"
+}

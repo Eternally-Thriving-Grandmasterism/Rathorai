@@ -445,6 +445,7 @@ function runChild(inputBuf, env) {
   ok(tp && tp.checked === true && tp.ok === true && tp.vendored_license_lock_found === true, 'Wave H (H5): sbom_audit exposes vendored_license_lock_found=true');
   ok(tp.unknown_count === 0 && tp.denied_count === 0 && tp.allowed_count === tp.dependency_count && tp.dependency_count >= 200, 'Wave H (H5): sbom_audit resolves all third-party licenses offline');
   ok(tp.vendored_sync && tp.vendored_sync.checked === true && tp.vendored_sync.ok === true, 'Wave H (H5): sbom_audit enforces vendored_sync=ok');
+  ok(tp.vendored_sync.strict_extra === true && tp.vendored_sync.extra_entries.length === 0, 'Wave K (K3): sbom_audit enforces strict_extra=true with zero orphaned entries');
   var srcSum = Object.keys(tp.license_sources || {}).reduce(function (acc, k) { return acc + tp.license_sources[k]; }, 0);
   ok(tp.license_sources && typeof tp.license_sources === 'object' && srcSum === tp.dependency_count, 'Wave H (H5): sbom_audit license_sources sums to dependency_count (' + srcSum + ')');
   ok(tc('sbom_audit', { repo: '/etc' }).isError, 'sbom_audit rejects unknown arguments');

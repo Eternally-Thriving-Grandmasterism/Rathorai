@@ -1,0 +1,51 @@
+{
+  "schema": "INNOVATE-RECYCLER-LEDGER-1",
+  "base_ideas": [
+    {
+      "text": "Add negative fail-closed tests for unified rathor policy lint, policy test, and conformance subcommands in tests/dogfood-self-audit-1.test.js",
+      "sources": [
+        "tools/rathor-cli/cli.js",
+        "tools/adapter-sdk/cli.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "tests/dogfood-self-audit-1.test.js currently tests only happy-path rathor policy lint, not malformed packs or failing fixtures via the unified CLI"
+    },
+    {
+      "text": "Add a unified rathor verify --keyring --as-of --require-signature rotation and revocation CLI test for RT-RECEIPT-v1 dogfood bundles in tests/dogfood-self-audit-1.test.js",
+      "sources": [
+        "tools/rathor-cli/cli.js",
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Wave K added keyring rotation/revocation CLI testing for rathor provenance verify; rathor verify --keyring on dogfood bundles is not yet CLI-tested"
+    },
+    {
+      "text": "Expose fuzz_regression_suites total_cases and sbom_lockfile_audit third_party_license_audit summary in MCP dogfood_audit (tools/rathor-mcp/server.js) and assert them in tools/rathor-mcp/test.js",
+      "sources": [
+        "tools/rathor-mcp/server.js",
+        "tools/rathor-mcp/test.js",
+        "tools/dogfood/lib.js"
+      ],
+      "evidence": "Waves I and J added SBOM and fuzz provenance into dogfood engine_record; surfacing those totals in MCP dogfood_audit gives MCP clients full visibility"
+    },
+    {
+      "text": "Add an offline Makefile target parity test in tests/dogfood-self-audit-1.test.js asserting that documented make targets exist in Makefile and invoke scripts/dogfood.sh",
+      "sources": [
+        "Makefile",
+        "docs/integrations/DOGFOOD-SELF-AUDIT.md",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "docs/integrations/DOGFOOD-SELF-AUDIT.md documents make dogfood; no test currently verifies Makefile target parity"
+    },
+    {
+      "text": "Add a unified rathor dogfood --no-rust --json smoke test in tests/dogfood-self-audit-1.test.js verifying deterministic offline behavior when Rust stages are explicitly skipped",
+      "sources": [
+        "tools/rathor-cli/cli.js",
+        "tools/dogfood/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "rathor dogfood documents --no-rust in both rathor --help and DOGFOOD-SELF-AUDIT.md, but tests/dogfood-self-audit-1.test.js does not yet exercise --no-rust"
+    }
+  ],
+  "recycled_count": 5
+}

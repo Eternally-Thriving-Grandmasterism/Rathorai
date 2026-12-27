@@ -617,7 +617,7 @@ var TOOLS = [
         if (typeof args.timestamp_utc !== 'string' || Number.isNaN(Date.parse(args.timestamp_utc))) throw toolError('timestamp_utc must be an ISO-8601 UTC string');
         ts = args.timestamp_utc;
       }
-      var res = sbomLib.auditAndBuildSbom(REPO_ROOT, { timestampUtc: ts, checkVendoredSync: true });
+      var res = sbomLib.auditAndBuildSbom(REPO_ROOT, { timestampUtc: ts, checkVendoredSync: true, strictExtra: true });
       var la = res.license_audit || {};
       var tp = res.third_party_license_audit || {};
       return {

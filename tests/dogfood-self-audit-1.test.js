@@ -415,6 +415,152 @@ try {
     assert.strictEqual(doc.regression_check.baseline_runner_profile.provider, 'github-actions');
   });
 
+
+  test('Wave K (K1): CLI flag & subcommand parity across verify, dogfood, policy, innovate-lock & provenance', () => {
+    function extractFlags(line) {
+      const flags = [];
+      const re = /(--[a-z][a-z0-9-]*)/g;
+      let m;
+      while ((m = re.exec(line)) !== null) flags.push(m[1]);
+      return Array.from(new Set(flags)).sort();
+    }
+    function extractAngleChoices(line) {
+      const m = line.match(/<([a-z0-9|-]+)>/);
+      return m ? m[1].split('|').filter(Boolean).sort() : [];
+    }
+    const docText = fs.readFileSync(path.join(repoRoot, 'docs/integrations/DOGFOOD-SELF-AUDIT.md'), 'utf8');
+    const docLines = docText.split(/\r?\n/);
+    const cliHelp = run(process.execPath, [rathorCli, '--help']);
+    assert.strictEqual(cliHelp.status, 0);
+    const cliLines = cliHelp.stdout.split(/\r?\n/);
+
+    // 1. Every documented flag on verify & dogfood in DOGFOOD-SELF-AUDIT.md must appear in rathor --help
+    for (const sub of ['verify', 'dogfood']) {
+      const dLine = docLines.find((l) => new RegExp('^-\\s+`rathor ' + sub + '\\b').test(l)) || '';
+      const hLine = cliLines.find((l) => new RegExp('^\\s+rathor ' + sub + '\\b').test(l)) || '';
+      assert.ok(dLine && hLine, 'missing doc or help line for ' + sub);
+      const helpFlags = new Set(extractFlags(hLine));
+      const docFlags = extractFlags(dLine);
+      for (const fl of docFlags) {
+        assert.ok(helpFlags.has(fl), sub + ' documented flag ' + fl + ' missing from rathor --help');
+      }
+    }
+
+    // 2. policy & provenance documented <a|b|c> subcommands must appear in both rathor --help and underlying tool --help
+    for (const sub of ['policy', 'provenance']) {
+      const dLine = docLines.find((l) => new RegExp('^-\\s+`rathor ' + sub + '\\b').test(l)) || '';
+      const hLine = cliLines.find((l) => new RegExp('^\\s+rathor ' + sub + '\\b').test(l)) || '';
+      const toolHelp = run(process.execPath, [rathorCli, sub, '--help']);
+      assert.strictEqual(toolHelp.status, 0, sub + ' --help failed');
+      const choices = extractAngleChoices(dLine);
+      assert.ok(choices.length >= 3, 'expected >= 3 choices for ' + sub);
+      assert.deepStrictEqual(choices, extractAngleChoices(hLine), sub + ' choices must match rathor --help');
+      for (const ch of choices) {
+        assert.ok(toolHelp.stdout.includes(ch), sub + ' --help missing subcommand ' + ch);
+      }
+    }
+
+    // 3. innovate-lock required flags in rathor --help must appear in innovate-lock --help
+    const invHelpLine = cliLines.find((l) => /^\s+rathor innovate-lock\b/.test(l)) || '';
+    const invToolHelp = run(process.execPath, [rathorCli, 'innovate-lock', '--help']);
+    assert.strictEqual(invToolHelp.status, 0);
+    const invToolFlags = new Set(extractFlags(invToolHelp.stdout));
+    const invCliFlags = extractFlags(invHelpLine);
+    assert.ok(invCliFlags.length >= 3, 'expected >= 3 flags for innovate-lock in rathor --help');
+    for (const fl of invCliFlags) {
+      assert.ok(invToolFlags.has(fl), 'innovate-lock flag ' + fl + ' missing from innovate-lock --help');
+    }
+  });
+
+  test('Wave K (K2): unified rathor fuzz CLI smoke test forwards 5-suite summary with exit 0', () => {
+    const f = run(process.execPath, [rathorCli, 'fuzz']);
+    assert.strictEqual(f.status, 0, f.stderr + f.stdout);
+    assert.ok(f.stdout.includes('5 suites passed, 0 failed'), f.stdout);
+    assert.ok(f.stdout.includes('RT-PROVENANCE-MANIFEST-v1 differential fuzz corpus'), f.stdout);
+  });
+
+  test('Wave K (K4): deterministic packet_sha256 recomputation matches every committed examples/dogfood wave packet', () => {
+    const innovateBin = findRustBin('innovate');
+    if (!innovateBin || !fencaBin) return;
+    const dir = path.join(repoRoot, 'examples', 'dogfood');
+    const files = fs.readdirSync(dir).sort();
+    const packetFiles = files.filter((f) => f === 'packet.json' || /^wave-[a-z]-packet\.json$/.test(f));
+    assert.ok(packetFiles.length >= 6, 'expected >= 6 wave packets, found ' + packetFiles.length);
+
+    let verifiedCount = 0;
+    for (const pf of packetFiles) {
+      const waveLetter = pf === 'packet.json' ? 'd' : pf.match(/^wave-([a-z])-packet\.json$/)[1];
+      const baseIdeasPath = path.join(dir, 'wave-' + waveLetter + '-base-ideas.json');
+      assert.ok(fs.existsSync(baseIdeasPath), 'missing base ideas file for ' + pf);
+      const committed = JSON.parse(fs.readFileSync(path.join(dir, pf), 'utf8'));
+      const mercyStatus = (committed.mercy_check && committed.mercy_check.status) || 'PENDING';
+      const outDir = path.join(tmpDir, 'recompute-wave-' + waveLetter);
+      const r = run(process.execPath, [
+        rathorCli, 'innovate-lock',
+        '--project', committed.project,
+        '--ideas', baseIdeasPath,
+        '--out', outDir,
+        '--mercy-status', mercyStatus,
+        '--json',
+      ]);
+      assert.strictEqual(r.status, 0, pf + ' recompute failed: ' + r.stderr + r.stdout);
+      const fresh = JSON.parse(r.stdout);
+      assert.strictEqual(fresh.packet_sha256, committed.packet_sha256, pf + ' packet_sha256 must match deterministic recomputation');
+      verifiedCount += 1;
+    }
+    assert.strictEqual(verifiedCount, packetFiles.length);
+  });
+
+  test('Wave K (K5): unified rathor provenance verify --keyring --as-of handles key rotation and revocation', () => {
+    const prov = require(path.join(repoRoot, 'tools/provenance/lib.js'));
+    const kTmp = path.join(tmpDir, 'prov-keyring-cli');
+    const relDir = path.join(kTmp, 'release');
+    fs.mkdirSync(relDir, { recursive: true });
+    fs.writeFileSync(path.join(relDir, 'artifact.txt'), 'wave-k-keyring-demo\n');
+
+    // Generate rotated chain k1 (rotated) -> k2 (active)
+    const k1 = prov.generateEd25519Keypair({ key_id: 'wk-k1', status: 'rotated', not_before_utc: '2026-01-01T00:00:00Z', expires_at_utc: '2028-01-01T00:00:00Z' });
+    const k2 = prov.generateEd25519Keypair({ key_id: 'wk-k2', status: 'active', rotated_from: 'wk-k1', not_before_utc: '2026-01-01T00:00:00Z', expires_at_utc: '2028-01-01T00:00:00Z' });
+    const k2Priv = path.join(kTmp, 'wk-k2.private.pem');
+    fs.writeFileSync(k2Priv, k2.private_key_pem, 'utf8');
+    const manifestPath = path.join(kTmp, 'manifest.json');
+    const sigPath = path.join(kTmp, 'sig.json');
+    const keyringOkPath = path.join(kTmp, 'keyring-ok.json');
+    fs.writeFileSync(keyringOkPath, JSON.stringify(prov.buildKeyring([k1.keyring_entry, k2.keyring_entry]), null, 2));
+
+    const mf = run(process.execPath, [rathorCli, 'provenance', 'manifest', relDir, '--out', manifestPath, '--name', 'wave-k-rel', '--version', '1.0.0']);
+    assert.strictEqual(mf.status, 0, mf.stderr + mf.stdout);
+    const sg = run(process.execPath, [rathorCli, 'provenance', 'sign', manifestPath, '--private-key', k2Priv, '--out', sigPath, '--key-id', 'wk-k2', '--rotated-from', 'wk-k1']);
+    assert.strictEqual(sg.status, 0, sg.stderr + sg.stdout);
+
+    // 1. Active rotated key verifies under --keyring --as-of
+    const okV = run(process.execPath, [
+      rathorCli, 'provenance', 'verify', manifestPath,
+      '--signature', sigPath, '--base-dir', relDir,
+      '--keyring', keyringOkPath, '--as-of', '2026-12-27T00:00:00Z', '--require-signature',
+    ]);
+    assert.strictEqual(okV.status, 0, okV.stderr + okV.stdout);
+
+    // 2. Revoked signing key fails closed under --keyring --as-of
+    const k2Revoked = Object.assign({}, k2.keyring_entry, { status: 'revoked', revoked_at_utc: '2026-12-01T00:00:00Z' });
+    const keyringRevPath = path.join(kTmp, 'keyring-revoked.json');
+    fs.writeFileSync(keyringRevPath, JSON.stringify(prov.buildKeyring([k1.keyring_entry, k2Revoked]), null, 2));
+    const revV = run(process.execPath, [
+      rathorCli, 'provenance', 'verify', manifestPath,
+      '--signature', sigPath, '--base-dir', relDir,
+      '--keyring', keyringRevPath, '--as-of', '2026-12-27T00:00:00Z', '--require-signature',
+    ]);
+    assert.notStrictEqual(revV.status, 0, 'revoked key must fail rathor provenance verify --keyring');
+
+    // 3. Expired --as-of fails closed
+    const expV = run(process.execPath, [
+      rathorCli, 'provenance', 'verify', manifestPath,
+      '--signature', sigPath, '--base-dir', relDir,
+      '--keyring', keyringOkPath, '--as-of', '2029-01-01T00:00:00Z', '--require-signature',
+    ]);
+    assert.notStrictEqual(expV.status, 0, 'expired --as-of must fail rathor provenance verify --keyring');
+  });
+
   console.log('ALL ' + passed + ' WAVE D DOGFOOD TESTS PASSED');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
