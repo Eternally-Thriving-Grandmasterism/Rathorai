@@ -1,0 +1,76 @@
+{
+  "base_ideas": [
+    {
+      "text": "Add deterministic --refresh-vendored-lock to tools/sbom/generate-sbom.js so cargo-licenses.lock.json can be refreshed offline while preserving checksum-verified entries and failing closed on unresolved crates",
+      "sources": [
+        "tools/sbom/generate-sbom.js",
+        "tools/sbom/cargo-licenses.lock.json",
+        "tests/sbom-generator-1.test.js"
+      ],
+      "evidence": "Wave I implemented refreshVendoredCargoLicenses and verified byte-identical reproduction of the 120-crate repo lock"
+    },
+    {
+      "text": "Add buildReleaseManifest symlink-escape cases to tools/fuzz/run-fuzz.js so both build-time and verify-time provenance symlink hardening run inside fuzz_regression_suites",
+      "sources": [
+        "tools/fuzz/run-fuzz.js",
+        "tools/fuzz/corpus/provenance-manifest-corpus.json",
+        "tools/provenance/lib.js"
+      ],
+      "evidence": "Wave I expanded RT-PROVENANCE-MANIFEST-v1 fuzz corpus from 42 to 46 cases adding 4 build_path_escape cases"
+    },
+    {
+      "text": "Validate all committed examples/dogfood packets and recycler ledgers, record environment-invariant third_party_license_audit provenance in dogfood engine_record, and assert CLI subcommand parity against rathor --help",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/dogfood/lib.js",
+        "tools/rathor-cli/cli.js"
+      ],
+      "evidence": "Wave I caught stale sbom/bench flag help in tools/rathor-cli/cli.js and automated packet/ledger/CLI parity checks"
+    },
+    {
+      "text": "Assert that documented flags for rathor sbom and rathor bench in docs/integrations/DOGFOOD-SELF-AUDIT.md are accepted by each underlying tool --help output",
+      "sources": [
+        "docs/integrations/DOGFOOD-SELF-AUDIT.md",
+        "tools/sbom/generate-sbom.js",
+        "tools/bench/run-bench.js"
+      ],
+      "evidence": "Wave I checked subcommand names against rathor --help; individual flag drift is not yet cross-checked"
+    },
+    {
+      "text": "Add an end-to-end unified rathor provenance keygen -> manifest -> sign -> verify smoke test to tests/dogfood-self-audit-1.test.js",
+      "sources": [
+        "tools/rathor-cli/cli.js",
+        "tools/provenance/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "tests/dogfood-self-audit-1.test.js currently checks only rathor provenance --help, not the full sign/verify subcommand round-trip"
+    },
+    {
+      "text": "Record per-suite fuzz case counts and categories inside tools/dogfood/lib.js fuzz_regression_suites engine_record and assert them in tests/dogfood-self-audit-1.test.js",
+      "sources": [
+        "tools/dogfood/lib.js",
+        "tools/fuzz/run-fuzz.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Wave I added third_party_license_audit provenance to sbom_lockfile_audit engine_record; recording fuzz suite totals makes dogfood receipts self-describing"
+    },
+    {
+      "text": "Add a --strict-extra option to tools/sbom/generate-sbom.js --check-vendored-sync so orphaned entries in cargo-licenses.lock.json also fail the sync check",
+      "sources": [
+        "tools/sbom/generate-sbom.js",
+        "tools/sbom/cargo-licenses.lock.json",
+        "tests/sbom-generator-1.test.js"
+      ],
+      "evidence": "Wave H vendored_sync reports extra_entries but only fails on missing_entries and checksum_mismatches"
+    },
+    {
+      "text": "Add a unified rathor bench --check-baseline --json smoke test in tests/dogfood-self-audit-1.test.js verifying RT-BENCH-REGRESSION-v1 and baseline_runner_profile forwarding",
+      "sources": [
+        "tools/rathor-cli/cli.js",
+        "tools/bench/run-bench.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "tests/dogfood-self-audit-1.test.js dispatches policy, sbom, and provenance via rathor CLI but not rathor bench --check-baseline"
+    }
+  ]
+}

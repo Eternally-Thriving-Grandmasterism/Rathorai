@@ -235,6 +235,93 @@ try {
     assert.strictEqual(staleStage.ok, false, 'renamed stage must fail');
   });
 
+
+  test('Wave I (I3): all committed examples/dogfood packets & recycler ledgers match INNOVATE-LOCK-1 / INNOVATE-RECYCLER-LEDGER-1 schemas', () => {
+    const dir = path.join(repoRoot, 'examples', 'dogfood');
+    const files = fs.readdirSync(dir).sort();
+    const packets = files.filter((f) => f === 'packet.json' || /^wave-[a-z]-packet\.json$/.test(f));
+    const ledgers = files.filter((f) => /^wave-[a-z]-recycled-ideas\.json$/.test(f));
+    assert.ok(packets.length >= 5, 'expected >= 5 dogfood packets, found ' + packets.length);
+    assert.ok(ledgers.length >= 5, 'expected >= 5 recycler ledgers, found ' + ledgers.length);
+
+    for (const f of packets) {
+      const p = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+      assert.strictEqual(p.schema, 'INNOVATE-LOCK-1', f + ' schema');
+      assert.strictEqual(p.passed, true, f + ' passed');
+      assert.ok(Array.isArray(p.seeds) && p.seeds.length >= 1 && p.seeds.length <= 3, f + ' Cap-of-3 seeds');
+      assert.strictEqual(p.fenca_audit && p.fenca_audit.passed, true, f + ' fenca_audit.passed');
+      assert.strictEqual(p.claim_tier_gate && p.claim_tier_gate.passed, true, f + ' claim_tier_gate.passed');
+      assert.match(String(p.packet_sha256 || ''), /^[0-9a-f]{64}$/, f + ' packet_sha256');
+    }
+    for (const f of ledgers) {
+      const l = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+      assert.strictEqual(l.schema, 'INNOVATE-RECYCLER-LEDGER-1', f + ' schema');
+      assert.ok(Array.isArray(l.base_ideas) && l.base_ideas.length >= 1, f + ' base_ideas non-empty');
+      if (l.recycled_count !== undefined) {
+        assert.strictEqual(l.recycled_count, l.base_ideas.length, f + ' recycled_count matches base_ideas.length');
+      }
+      for (const idea of l.base_ideas) {
+        assert.ok(typeof idea.text === 'string' && idea.text.trim().length > 0, f + ' idea.text');
+        assert.ok(Array.isArray(idea.sources) && idea.sources.length >= 1, f + ' idea.sources');
+        assert.ok(typeof idea.evidence === 'string' && idea.evidence.trim().length > 0, f + ' idea.evidence');
+      }
+    }
+  });
+
+  test('Wave I (I4): sbom_lockfile_audit engine_record carries deterministic third_party_license_audit provenance', () => {
+    const reportPath = path.join(tmpDir, 'bundle-1', 'dogfood-report.json');
+    const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+    const sbomStage = report.stages.find((s) => s.name === 'sbom_lockfile_audit');
+    assert.ok(sbomStage && sbomStage.passed === true, 'sbom_lockfile_audit must pass');
+    const tp = sbomStage.engine_record && sbomStage.engine_record.third_party_license_audit;
+    assert.ok(tp && typeof tp === 'object', 'engine_record must include third_party_license_audit');
+    assert.strictEqual(tp.vendored_license_lock_found, true);
+    assert.strictEqual(tp.vendored_sync_ok, true);
+    assert.strictEqual(tp.unknown_count, 0);
+    assert.strictEqual(tp.denied_count, 0);
+    assert.strictEqual(tp.allowed_count, tp.dependency_count);
+    assert.ok(tp.dependency_count >= 200);
+  });
+
+  test('Wave I (I5): docs/integrations/DOGFOOD-SELF-AUDIT.md CLI subcommands match live rathor --help', () => {
+    function parseDocSubcommands(md) {
+      const subs = [];
+      const re = /^-\s+`rathor\s+([a-z0-9-]+)\b/gm;
+      let m;
+      while ((m = re.exec(md)) !== null) subs.push(m[1]);
+      return Array.from(new Set(subs)).sort();
+    }
+    function parseHelpSubcommands(helpOut) {
+      const subs = [];
+      const re = /^\s+rathor\s+([a-z0-9-]+)\b/gm;
+      let m;
+      while ((m = re.exec(helpOut)) !== null) {
+        if (!m[1].startsWith('-')) subs.push(m[1]);
+      }
+      return Array.from(new Set(subs)).sort();
+    }
+    function checkCliParity(md, helpOut) {
+      const docSubs = parseDocSubcommands(md);
+      const helpSubs = parseHelpSubcommands(helpOut);
+      if (JSON.stringify(docSubs) !== JSON.stringify(helpSubs)) {
+        return { ok: false, reason: 'doc subcommands ' + JSON.stringify(docSubs) + ' != help ' + JSON.stringify(helpSubs) };
+      }
+      return { ok: true };
+    }
+
+    const docMd = fs.readFileSync(path.join(repoRoot, 'docs/integrations/DOGFOOD-SELF-AUDIT.md'), 'utf8');
+    const helpRes = run(process.execPath, [rathorCli, '--help']);
+    assert.strictEqual(helpRes.status, 0);
+    const parity = checkCliParity(docMd, helpRes.stdout);
+    assert.strictEqual(parity.ok, true, parity.reason);
+
+    // Negative self-checks: missing or extra subcommand MUST fail
+    const missing = checkCliParity(docMd.replace('- `rathor fuzz`', ''), helpRes.stdout);
+    assert.strictEqual(missing.ok, false, 'missing documented subcommand must fail');
+    const extra = checkCliParity(docMd + '\n- `rathor ghost-cmd`\n', helpRes.stdout);
+    assert.strictEqual(extra.ok, false, 'extra undocumented subcommand must fail');
+  });
+
   console.log('ALL ' + passed + ' WAVE D DOGFOOD TESTS PASSED');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

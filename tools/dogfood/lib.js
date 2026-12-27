@@ -302,6 +302,7 @@ function stageCouncilAdmissionVote(repoRoot, timestampUtc, opts) {
 
 function stageSbomAudit(repoRoot, timestampUtc) {
   const res = auditAndBuildSbom(repoRoot, { timestampUtc, checkVendoredSync: true });
+  const tp = res.third_party_license_audit || {};
   const passed = res.ok && res.component_count > 0;
   return {
     name: 'sbom_lockfile_audit',
@@ -315,6 +316,14 @@ function stageSbomAudit(repoRoot, timestampUtc) {
           cargo: res.cargo_count,
           npm: res.npm_count,
           sbom_sha256: res.sbom_sha256,
+          third_party_license_audit: {
+            dependency_count: tp.dependency_count || 0,
+            allowed_count: tp.allowed_count || 0,
+            denied_count: tp.denied_count || 0,
+            unknown_count: tp.unknown_count || 0,
+            vendored_license_lock_found: Boolean(tp.vendored_license_lock_found),
+            vendored_sync_ok: Boolean(tp.vendored_sync && tp.vendored_sync.ok),
+          },
         }
       : { errors: res.errors },
   };

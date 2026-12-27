@@ -211,6 +211,26 @@
       "name": "url_encoded_backslash_traversal",
       "category": "path_escape",
       "mutate": "url_encoded_backslash_traversal"
+    },
+    {
+      "name": "build_symlink_file_escape",
+      "category": "build_path_escape",
+      "mutate": "build_symlink_file_escape"
+    },
+    {
+      "name": "build_symlink_dir_escape",
+      "category": "build_path_escape",
+      "mutate": "build_symlink_dir_escape"
+    },
+    {
+      "name": "build_nested_symlink_dir_escape",
+      "category": "build_path_escape",
+      "mutate": "build_nested_symlink_dir_escape"
+    },
+    {
+      "name": "build_dangling_symlink",
+      "category": "build_path_escape",
+      "mutate": "build_dangling_symlink"
     }
   ]
 }

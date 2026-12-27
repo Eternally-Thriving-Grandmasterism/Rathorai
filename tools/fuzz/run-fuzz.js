@@ -286,6 +286,36 @@ function fuzzProvenanceManifest() {
     let panics = 0;
     const categories = {};
     for (const c of corpus.cases) {
+      // Wave I (I2): build-time buildReleaseManifest symlink-escape fuzz cases
+      if (c.category === 'build_path_escape') {
+        const bdir = fs.mkdtempSync(path.join(tmp, 'build-esc-'));
+        fs.writeFileSync(path.join(bdir, 'ok.txt'), 'ok\n');
+        if (c.mutate === 'build_symlink_file_escape') {
+          fs.symlinkSync(path.join(tmp, 'outside.txt'), path.join(bdir, 'escape.txt'));
+        } else if (c.mutate === 'build_symlink_dir_escape') {
+          fs.symlinkSync(tmp, path.join(bdir, 'extdir'));
+        } else if (c.mutate === 'build_nested_symlink_dir_escape') {
+          fs.mkdirSync(path.join(bdir, 'sub'), { recursive: true });
+          fs.symlinkSync(tmp, path.join(bdir, 'sub', 'extdir'));
+        } else if (c.mutate === 'build_dangling_symlink') {
+          fs.symlinkSync(path.join(tmp, 'missing-target.txt'), path.join(bdir, 'broken'));
+        } else {
+          throw new Error('unknown build_path_escape mutator ' + c.mutate);
+        }
+        let threw = false;
+        let msg = '';
+        try {
+          prov.buildReleaseManifest(bdir, { name: 'fuzz-build', version: '0.0.0-fuzz' });
+        } catch (e) {
+          threw = true;
+          msg = e && e.message ? e.message : String(e);
+        }
+        assert.strictEqual(threw, true, 'buildReleaseManifest MUST reject fuzz case: ' + c.name);
+        assert.ok(/symlink escaping targetDir|dangling symlink/.test(msg), 'unexpected build error for ' + c.name + ': ' + msg);
+        rejected += 1;
+        categories[c.category] = (categories[c.category] || 0) + 1;
+        continue;
+      }
       let manifest = clone(baseManifest);
       let sig = clone(baseSig);
       let keyring = baseKeyring();

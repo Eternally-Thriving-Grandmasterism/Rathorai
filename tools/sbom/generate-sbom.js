@@ -707,23 +707,138 @@ function auditAndBuildSbom(repoRoot, options) {
   };
 }
 
+
+/**
+ * Wave I (I1): Deterministically refresh tools/sbom/cargo-licenses.lock.json offline.
+ * Resolves Cargo.lock third-party crates from local Cargo registry cache, optional
+ * offline cargo metadata, or existing checksum-verified vendored entries.
+ * Drops stale entries no longer in Cargo.lock. Fails closed if any crate is unresolved
+ * (unless options.allowPartial is true) without overwriting the target file.
+ */
+function refreshVendoredCargoLicenses(repoRoot, options) {
+  const opts = options || {};
+  const cargoLockPath = path.join(repoRoot, 'Cargo.lock');
+  if (!fs.existsSync(cargoLockPath)) {
+    return { ok: false, errors: ['Cargo.lock not found in ' + repoRoot], unresolved: [], total: 0 };
+  }
+  const lockPath = opts.outPath || opts.vendoredLicensesPath || path.join(repoRoot, 'tools', 'sbom', 'cargo-licenses.lock.json');
+  const existing = loadVendoredCargoLicenses(repoRoot, opts.vendoredLicensesPath || (fs.existsSync(lockPath) ? lockPath : undefined));
+  const roots = cargoRegistrySrcRoots(opts.cargoHome);
+  const cargoMetaMap = loadCargoMetadataLicenses(repoRoot, opts);
+  const pkgs = parseCargoLock(fs.readFileSync(cargoLockPath, 'utf8'))
+    .filter((p) => p.source && p.checksum)
+    .sort((a, b) => (a.name + '@' + a.version).localeCompare(b.name + '@' + b.version));
+
+  const crates = {};
+  const seen = new Set();
+  const unresolved = [];
+  let fromCache = 0;
+  let fromMetadata = 0;
+  let preserved = 0;
+
+  for (const p of pkgs) {
+    const key = p.name + '@' + p.version;
+    seen.add(key);
+    const cached = readCachedCrateLicense(roots, p.name, p.version);
+    const prev = existing.found ? existing.crates[key] : null;
+    let license = null;
+    if (cached && cached.license) {
+      license = cached.license;
+      fromCache += 1;
+    } else if (cargoMetaMap[key]) {
+      license = cargoMetaMap[key];
+      fromMetadata += 1;
+    } else if (prev && prev.checksum === p.checksum && typeof prev.license === 'string' && prev.license.trim()) {
+      license = prev.license.trim();
+      preserved += 1;
+    } else {
+      unresolved.push(key);
+      continue;
+    }
+    crates[key] = {
+      name: p.name,
+      version: p.version,
+      checksum: p.checksum,
+      license,
+    };
+  }
+
+  let droppedCount = 0;
+  if (existing.found) {
+    for (const k of Object.keys(existing.crates)) {
+      if (!seen.has(k)) droppedCount += 1;
+    }
+  }
+
+  const errors = [];
+  if (unresolved.length > 0 && !opts.allowPartial) {
+    errors.push('unresolved third-party cargo licenses (' + unresolved.length + '): ' + unresolved.slice(0, 5).join(', '));
+  }
+  const ok = errors.length === 0;
+  const lockDoc = {
+    schema: VENDORED_CARGO_LICENSES_SCHEMA,
+    note: 'DRAFT Wave G (G1): Offline third-party Cargo SPDX license metadata pinned to Cargo.lock SHA-256 checksums. Entries whose checksum no longer matches Cargo.lock are ignored fail-closed.',
+    crate_count: Object.keys(crates).length,
+    crates,
+  };
+  const lockJson = JSON.stringify(lockDoc, null, 2) + '\n';
+  if (ok && opts.write !== false) {
+    fs.mkdirSync(path.dirname(path.resolve(lockPath)), { recursive: true });
+    fs.writeFileSync(lockPath, lockJson, 'utf8');
+  }
+  return {
+    ok,
+    errors,
+    path: lockPath,
+    total: pkgs.length,
+    resolved_count: Object.keys(crates).length,
+    from_cache: fromCache,
+    from_metadata: fromMetadata,
+    preserved,
+    dropped_count: droppedCount,
+    unresolved,
+    lockDoc,
+    lockJson,
+  };
+}
+
 function main(argv) {
   const args = argv.slice(2);
   let outPath = null;
   let repoRoot = path.resolve(__dirname, '..', '..');
   let checkOnly = false;
   let checkVendoredSync = false;
+  let refreshVendoredPath = null;
+  let refreshVendored = false;
   let timestampUtc = null;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--out' || args[i] === '-o') outPath = args[++i];
     else if (args[i] === '--repo') repoRoot = path.resolve(args[++i]);
     else if (args[i] === '--check') checkOnly = true;
     else if (args[i] === '--check-vendored-sync') checkVendoredSync = true;
+    else if (args[i] === '--refresh-vendored-lock') { refreshVendored = true; if (args[i + 1] && !args[i + 1].startsWith('--')) refreshVendoredPath = path.resolve(args[++i]); }
     else if (args[i] === '--timestamp' && args[i + 1]) timestampUtc = args[++i];
     else if (args[i] === '--help' || args[i] === '-h') {
-      console.log('Usage: node tools/sbom/generate-sbom.js [--out <sbom.cdx.json>] [--repo <dir>] [--check] [--check-vendored-sync]');
+      console.log('Usage: node tools/sbom/generate-sbom.js [--out <sbom.cdx.json>] [--repo <dir>] [--check] [--check-vendored-sync] [--refresh-vendored-lock [lock.json]]');
       process.exit(0);
     }
+  }
+  if (refreshVendored) {
+    const ref = refreshVendoredCargoLicenses(repoRoot, { outPath: refreshVendoredPath || undefined });
+    if (!ref.ok) {
+      console.error('SBOM REFRESH VENDORED LOCK FAIL:');
+      for (const e of ref.errors) console.error('  - ' + e);
+      process.exit(1);
+    }
+    console.log(
+      'SBOM VENDORED LOCK REFRESHED | crates=' + ref.resolved_count + '/' + ref.total +
+      ' cache=' + ref.from_cache +
+      ' metadata=' + ref.from_metadata +
+      ' preserved=' + ref.preserved +
+      ' dropped=' + ref.dropped_count +
+      ' out=' + ref.path
+    );
+    return;
   }
   const res = auditAndBuildSbom(repoRoot, { timestampUtc: timestampUtc || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), checkVendoredSync });
   if (!res.ok) {
@@ -773,4 +888,4 @@ if (require.main === module) {
   main(process.argv);
 }
 
-module.exports = { parseCargoLock, parseNpmLock, parseDenyTomlLicenses, parseWorkspaceMembers, auditWorkspaceLicenses, auditThirdPartyLicenses, evaluateSpdx, cargoRegistrySrcRoots, loadVendoredCargoLicenses, loadCargoMetadataLicenses, auditAndBuildSbom };
+module.exports = { parseCargoLock, parseNpmLock, parseDenyTomlLicenses, parseWorkspaceMembers, auditWorkspaceLicenses, auditThirdPartyLicenses, evaluateSpdx, cargoRegistrySrcRoots, loadVendoredCargoLicenses, loadCargoMetadataLicenses, refreshVendoredCargoLicenses, auditAndBuildSbom };

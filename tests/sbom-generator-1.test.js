@@ -6,6 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { auditAndBuildSbom, parseDenyTomlLicenses, auditWorkspaceLicenses } = require('../tools/sbom/generate-sbom');
+const { refreshVendoredCargoLicenses } = require('../tools/sbom/generate-sbom');
 
 let passed = 0;
 let failed = 0;
@@ -375,6 +376,62 @@ test('Wave H (H1): repo passes --check-vendored-sync via API and CLI with zero d
   const cli = cp.spawnSync(process.execPath, [path.join(repoRoot, 'tools', 'sbom', 'generate-sbom.js'), '--check', '--check-vendored-sync'], { cwd: repoRoot, encoding: 'utf8' });
   assert.strictEqual(cli.status, 0, cli.stderr + cli.stdout);
   assert.ok(cli.stdout.includes('vendored_sync=ok'), cli.stdout);
+});
+
+
+test('Wave I (I1): refreshVendoredCargoLicenses merges cache + preserved entries, drops stale crates, and fails closed on unresolved', () => {
+  const fx = makeThirdPartyFixture({ coldCache: false });
+  try {
+    const lockDir = path.join(fx.tmp, 'tools', 'sbom');
+    fs.mkdirSync(lockDir, { recursive: true });
+    const lockPath = path.join(lockDir, 'cargo-licenses.lock.json');
+    // Seed lock with dep-uncached (not in cache, valid checksum) + a stale crate
+    fs.writeFileSync(lockPath, JSON.stringify({
+      schema: 'RT-CARGO-LICENSES-v1',
+      crate_count: 2,
+      crates: {
+        'dep-uncached@4.0.0': { name: 'dep-uncached', version: '4.0.0', checksum: 'a'.repeat(64), license: 'BSD-3-Clause' },
+        'dep-old@0.1.0': { name: 'dep-old', version: '0.1.0', checksum: 'c'.repeat(64), license: 'MIT' },
+      },
+    }, null, 2));
+
+    const ref = refreshVendoredCargoLicenses(fx.tmp, { cargoHome: fx.cargoHome, outPath: lockPath });
+    assert.strictEqual(ref.ok, true, ref.errors.join('; '));
+    assert.strictEqual(ref.resolved_count, 4);
+    assert.strictEqual(ref.from_cache, 3);
+    assert.strictEqual(ref.preserved, 1);
+    assert.strictEqual(ref.dropped_count, 1);
+    const written = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+    assert.strictEqual(written.schema, 'RT-CARGO-LICENSES-v1');
+    assert.strictEqual(written.crates['dep-uncached@4.0.0'].license, 'BSD-3-Clause');
+    assert.strictEqual(written.crates['dep-old@0.1.0'], undefined);
+
+    // Fail-closed when a crate is unresolved (cold cache + empty lock)
+    const emptyLock = path.join(fx.tmp, 'empty.lock.json');
+    const bad = refreshVendoredCargoLicenses(fx.tmp, { cargoHome: path.join(fx.tmp, 'no-cache'), vendoredLicensesPath: emptyLock, outPath: emptyLock });
+    assert.strictEqual(bad.ok, false);
+    assert.strictEqual(bad.unresolved.length, 4);
+    assert.strictEqual(fs.existsSync(emptyLock), false, 'failed refresh must not write partial lock');
+  } finally {
+    fs.rmSync(fx.tmp, { recursive: true, force: true });
+  }
+});
+
+test('Wave I (I1): CLI --refresh-vendored-lock reproduces byte-identical repo lock into temp path', () => {
+  const tmpOut = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rathor-sbom-ref-')), 'cargo-licenses.lock.json');
+  try {
+    const cp = require('child_process');
+    const r = cp.spawnSync(process.execPath, [
+      path.join(repoRoot, 'tools', 'sbom', 'generate-sbom.js'),
+      '--refresh-vendored-lock', tmpOut,
+    ], { cwd: repoRoot, encoding: 'utf8' });
+    assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+    assert.ok(r.stdout.includes('SBOM VENDORED LOCK REFRESHED'), r.stdout);
+    const committed = path.join(repoRoot, 'tools', 'sbom', 'cargo-licenses.lock.json');
+    assert.strictEqual(fs.readFileSync(tmpOut, 'utf8'), fs.readFileSync(committed, 'utf8'));
+  } finally {
+    fs.rmSync(path.dirname(tmpOut), { recursive: true, force: true });
+  }
 });
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');

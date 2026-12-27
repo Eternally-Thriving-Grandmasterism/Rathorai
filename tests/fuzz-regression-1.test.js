@@ -31,7 +31,7 @@ const pm = fuzz.fuzzProvenanceManifest();
 assert.strictEqual(pm.control_ok, true, 'clean provenance manifest control verifies');
 assert.strictEqual(pm.rejected, pm.cases, 'provenance corpus: 100% invalid manifests/signatures/keyrings rejected');
 assert.strictEqual(pm.panics, 0, 'provenance corpus: zero panics');
-for (const cat of ['malformed', 'path_escape', 'tampered_checksum', 'expired', 'not_before', 'revoked', 'broken_chain', 'unknown_key_id']) {
+for (const cat of ['malformed', 'path_escape', 'build_path_escape', 'tampered_checksum', 'expired', 'not_before', 'revoked', 'broken_chain', 'unknown_key_id']) {
   assert.ok(pm.categories[cat] >= 1, 'provenance corpus covers category ' + cat);
 }
 console.log('  PASS  suite 5 RT-PROVENANCE-MANIFEST-v1 differential corpus (' + pm.rejected + '/' + pm.cases + ', categories=' + Object.keys(pm.categories).sort().join(',') + ')');

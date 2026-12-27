@@ -1,0 +1,143 @@
+{
+  "schema": "INNOVATE-LOCK-1",
+  "project": "rathorai-wave-i-dogfood",
+  "base_idea_count": 8,
+  "seeds": [
+    {
+      "rank": 1,
+      "title": "audit: Add a unified rathor bench --check-baseline -... × Add an end-to-end unified rathor provenance k...",
+      "summary": "Seed from 2 base ideas: Add a unified rathor bench --check-baseline --json smoke test in tests/dogfood-self-audit-1.test.... | Add an end-to-end unified rathor provenance keygen -> manifest -> sign -> verify smoke test to te.... Shared themes: audit, dogfood, rathor, smoke, tests.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/bench/run-bench.js",
+        "tools/provenance/lib.js",
+        "tools/rathor-cli/cli.js"
+      ],
+      "kill_test": "Falsify \"Add a unified rathor bench --check-baseline --json smoke test in tests/dogfoo...\" and \"Add an end-to-end unified rathor provenance keygen -> manifest -> sign -> ver...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 2,
+      "title": "cargo: Add a --strict-extra option to tools/sbom/gen... × Add deterministic --refresh-vendored-lock to ...",
+      "summary": "Seed from 2 base ideas: Add a --strict-extra option to tools/sbom/generate-sbom.js --check-vendored-sync so orphaned entr... | Add deterministic --refresh-vendored-lock to tools/sbom/generate-sbom.js so cargo-licenses.lock.j.... Shared themes: cargo, entries, generate, licenses.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tests/sbom-generator-1.test.js",
+        "tools/sbom/cargo-licenses.lock.json",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Add a --strict-extra option to tools/sbom/generate-sbom.js --check-vendored-s...\" and \"Add deterministic --refresh-vendored-lock to tools/sbom/generate-sbom.js so c...\". Look first in \"tests/sbom-generator-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 3,
+      "title": "assert: Record per-suite fuzz case counts and categor... × Validate all committed examples/dogfood packe...",
+      "summary": "Seed from 2 base ideas: Record per-suite fuzz case counts and categories inside tools/dogfood/lib.js fuzz_regression_suit... | Validate all committed examples/dogfood packets and recycler ledgers, record environment-invarian.... Shared themes: assert, audit, dogfood, engine.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/dogfood/lib.js",
+        "tools/fuzz/run-fuzz.js",
+        "tools/rathor-cli/cli.js"
+      ],
+      "kill_test": "Falsify \"Record per-suite fuzz case counts and categories inside tools/dogfood/lib.js ...\" and \"Validate all committed examples/dogfood packets and recycler ledgers, record ...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    }
+  ],
+  "claim_tier_gate": {
+    "passed": true,
+    "failures": []
+  },
+  "fenca_audit": {
+    "passed": true,
+    "exit_code": 0,
+    "seed_reports": [
+      {
+        "rank": 1,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 2,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 3,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      }
+    ]
+  },
+  "screen_name": {
+    "executed": false,
+    "passed": true,
+    "exit_code": 0,
+    "names": [],
+    "cast": [],
+    "output": "No new candidate names supplied."
+  },
+  "kill_test_log": [
+    {
+      "rank": 1,
+      "title": "audit: Add a unified rathor bench --check-baseline -... × Add an end-to-end unified rathor provenance k...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add a unified rathor bench --check-baseline --json smoke test in tests/dogfoo...\" and \"Add an end-to-end unified rathor provenance keygen -> manifest -> sign -> ver...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 2,
+      "title": "cargo: Add a --strict-extra option to tools/sbom/gen... × Add deterministic --refresh-vendored-lock to ...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add a --strict-extra option to tools/sbom/generate-sbom.js --check-vendored-s...\" and \"Add deterministic --refresh-vendored-lock to tools/sbom/generate-sbom.js so c...\". Look first in \"tests/sbom-generator-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 3,
+      "title": "assert: Record per-suite fuzz case counts and categor... × Validate all committed examples/dogfood packe...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Record per-suite fuzz case counts and categories inside tools/dogfood/lib.js ...\" and \"Validate all committed examples/dogfood packets and recycler ledgers, record ...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    }
+  ],
+  "mercy_check": {
+    "required": true,
+    "status": "PENDING",
+    "reviewer": null,
+    "note": "Confirm zero cruelty, zero overclaim, and clean attribution before production."
+  },
+  "recycler_summary": {
+    "carried_forward_count": 8
+  },
+  "passed": true,
+  "failures": [],
+  "packet_sha256": "af0d6831ea0561d3362eeb94c3422eff7fd181cdabc07df5889e030618dc90e9"
+}
