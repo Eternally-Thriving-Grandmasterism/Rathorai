@@ -419,6 +419,8 @@ function verifyRtReceiptSignature(dir, manifest, receiptsText, options) {
   }
 }
 
+const DOGFOOD_REPORT_SCHEMA = 'RATHOR-DOGFOOD-REPORT-1';
+
 // Wave O (O5): dogfood-report.json consistency check against the verified receipt chain.
 function crossCheckDogfoodReport(reportPath, receiptsText, manifest, chain, bundleDir) {
   const errors = [];
@@ -434,11 +436,12 @@ function crossCheckDogfoodReport(reportPath, receiptsText, manifest, chain, bund
   const receipts = receiptsText.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
     try { return JSON.parse(l); } catch (e) { return null; }
   });
+  // Wave Q (Q1): dogfood-report.json schema must be RATHOR-DOGFOOD-REPORT-1.
+  if (report.schema !== DOGFOOD_REPORT_SCHEMA) {
+    errors.push('dogfood-report.json schema ' + JSON.stringify(report.schema) + ' != ' + DOGFOOD_REPORT_SCHEMA);
+  }
   const passCount = receipts.filter((r) => r && r.verdict === 'PASS').length;
   const expectedStagesPassed = typeof manifest.stages_passed === 'number' ? manifest.stages_passed : passCount;
-  if (typeof manifest.stages_passed === 'number' && manifest.stages_passed !== passCount) {
-    errors.push('manifest stages_passed ' + manifest.stages_passed + ' != PASS receipts ' + passCount);
-  }
   if (report.stages_passed !== expectedStagesPassed) {
     errors.push('dogfood-report.json stages_passed ' + JSON.stringify(report.stages_passed) + ' != verified stages_passed ' + expectedStagesPassed);
   }
@@ -453,6 +456,10 @@ function crossCheckDogfoodReport(reportPath, receiptsText, manifest, chain, bund
     errors.push('dogfood-report.json head_hash ' + report.head_hash + ' != computed head ' + chain.head_hash);
   }
   // Wave P (P3): each report stages[].passed must match the matching receipt verdict (PASS).
+  // Wave Q: a present dogfood-report.json must carry stages (fail closed when deleted).
+  if (report.stages === undefined) {
+    errors.push('dogfood-report.json stages missing');
+  }
   if (report.stages !== undefined) {
     if (!Array.isArray(report.stages)) {
       errors.push('dogfood-report.json stages must be an array');
@@ -472,10 +479,20 @@ function crossCheckDogfoodReport(reportPath, receiptsText, manifest, chain, bund
         if (st && typeof st.name === 'string' && rc && typeof rc.action === 'string' && st.name !== rc.action) {
           errors.push('dogfood-report.json stages[' + i + '].name ' + st.name + ' != receipt action ' + rc.action);
         }
+        // Wave Q (Q5): each report stages[i].reason_codes must equal the matching receipt reason_codes.
+        const stageReasons = st && Array.isArray(st.reason_codes) ? st.reason_codes : undefined;
+        const receiptReasons = rc && Array.isArray(rc.reason_codes) ? rc.reason_codes : undefined;
+        if (stageReasons === undefined || receiptReasons === undefined || canonical(stageReasons) !== canonical(receiptReasons)) {
+          errors.push('dogfood-report.json stages[' + i + '].reason_codes ' + JSON.stringify(st && st.reason_codes) + ' != receipt reason_codes ' + JSON.stringify(rc && rc.reason_codes));
+        }
       }
     }
   }
   // Wave P (P4): report verify_result.ok must agree with the verified chain result.
+  // Wave Q: a present dogfood-report.json must carry verify_result (fail closed when deleted).
+  if (report.verify_result === undefined) {
+    errors.push('dogfood-report.json verify_result missing');
+  }
   if (report.verify_result !== undefined) {
     const vr = report.verify_result;
     if (!vr || typeof vr !== 'object' || typeof vr.ok !== 'boolean') {
@@ -483,8 +500,22 @@ function crossCheckDogfoodReport(reportPath, receiptsText, manifest, chain, bund
     } else if (vr.ok !== Boolean(chain.ok)) {
       errors.push('dogfood-report.json verify_result.ok ' + vr.ok + ' != verified chain ok ' + Boolean(chain.ok));
     }
+    if (vr && typeof vr === 'object' && !Array.isArray(vr)) {
+      // Wave Q (Q2): verify_result.count must equal the verified receipt count.
+      if (vr.count !== receipts.length) {
+        errors.push('dogfood-report.json verify_result.count ' + JSON.stringify(vr.count) + ' != verified receipt count ' + receipts.length);
+      }
+      // Wave Q (Q3): verify_result.head_hash must equal the computed chain head.
+      if (typeof vr.head_hash !== 'string' || !chain.head_hash || vr.head_hash !== chain.head_hash) {
+        errors.push('dogfood-report.json verify_result.head_hash ' + JSON.stringify(vr.head_hash) + ' != computed head ' + String(chain.head_hash));
+      }
+    }
   }
   // Wave P (P5): report signed must agree with the presence of signature.json.
+  // Wave Q: a present dogfood-report.json must carry signed (fail closed when deleted).
+  if (report.signed === undefined) {
+    errors.push('dogfood-report.json signed missing');
+  }
   if (report.signed !== undefined && bundleDir) {
     const hasSignature = fs.existsSync(path.join(bundleDir, 'signature.json'));
     if (report.signed !== hasSignature) {
@@ -507,6 +538,11 @@ function crossCheckDogfoodManifestStages(receiptsText, manifest) {
   }
   if (manifest.stages_total !== undefined && manifest.stages_total !== receipts.length) {
     errors.push('manifest stages_total ' + JSON.stringify(manifest.stages_total) + ' != verified receipt count ' + receipts.length);
+  }
+  // Wave Q (Q4): manifest sources must equal the sorted distinct receipt sources.
+  const distinctSources = Array.from(new Set(receipts.filter((r) => r && typeof r.source === 'string').map((r) => r.source))).sort();
+  if (!Array.isArray(manifest.sources) || canonical(manifest.sources) !== canonical(distinctSources)) {
+    errors.push('manifest sources ' + JSON.stringify(manifest.sources) + ' != distinct receipt sources ' + JSON.stringify(distinctSources));
   }
   return errors;
 }

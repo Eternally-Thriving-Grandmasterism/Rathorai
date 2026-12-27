@@ -949,6 +949,104 @@ try {
     assert.notStrictEqual(r5s.status, 0, 'signed bundle with report signed=false must fail rathor verify');
   });
 
+
+  test('Wave Q (Q1 + Q2 + Q3 + Q5): rathor verify cross-checks dogfood-report.json schema, verify_result.count, verify_result.head_hash and stages[].reason_codes', () => {
+    const mk = (name) => {
+      const d = path.join(tmpDir, 'wq-report-' + name);
+      const df = run(process.execPath, [rathorCli, 'dogfood', '--out', d, '--no-rust', '--json']);
+      assert.strictEqual(df.status, 0, df.stderr + df.stdout);
+      const ok = run(process.execPath, [rathorCli, 'verify', d, '--json']);
+      assert.strictEqual(ok.status, 0, 'clean dogfood bundle must verify: ' + ok.stdout + ok.stderr);
+      return d;
+    };
+    const mutate = (d, fn) => {
+      const rp = path.join(d, 'dogfood-report.json');
+      const rep = JSON.parse(fs.readFileSync(rp, 'utf8'));
+      fn(rep);
+      fs.writeFileSync(rp, JSON.stringify(rep, null, 2) + '\n');
+      return run(process.execPath, [rathorCli, 'verify', d, '--json']);
+    };
+    const expectFail = (r, re, msg) => {
+      assert.notStrictEqual(r.status, 0, msg + ' must fail rathor verify');
+      const j = JSON.parse(r.stdout);
+      assert.strictEqual(j.ok, false);
+      assert.ok(j.errors.some((e) => re.test(e)), 'expected ' + msg + ': ' + r.stdout);
+    };
+    // Q1
+    expectFail(mutate(mk('schema'), (rep) => { rep.schema = 'OTHER'; }), /dogfood-report\.json schema "OTHER"/, 'report schema OTHER');
+    expectFail(mutate(mk('schema-missing'), (rep) => { delete rep.schema; }), /dogfood-report\.json schema undefined/, 'missing report schema');
+    // Q2
+    expectFail(mutate(mk('vr-count'), (rep) => { rep.verify_result.count = 3; }), /verify_result\.count 3 != verified receipt count 9/, 'report verify_result.count 3');
+    expectFail(mutate(mk('vr-count-missing'), (rep) => { delete rep.verify_result.count; }), /verify_result\.count undefined/, 'missing verify_result.count');
+    // Q3
+    expectFail(mutate(mk('vr-head'), (rep) => { rep.verify_result.head_hash = 'f'.repeat(64); }), /verify_result\.head_hash "f{64}"/, 'report verify_result.head_hash altered');
+    expectFail(mutate(mk('vr-head-missing'), (rep) => { delete rep.verify_result.head_hash; }), /verify_result\.head_hash undefined/, 'missing verify_result.head_hash');
+    // Q5
+    expectFail(mutate(mk('reasons'), (rep) => { rep.stages[0].reason_codes = ['FENCA_DOCS_FAIL']; }), /stages\[0\]\.reason_codes \["FENCA_DOCS_FAIL"\] != receipt reason_codes \["FENCA_DOCS_OK"\]/, 'report stages[0].reason_codes altered');
+    expectFail(mutate(mk('reasons-missing'), (rep) => { delete rep.stages[0].reason_codes; }), /stages\[0\]\.reason_codes undefined/, 'missing stages[0].reason_codes');
+    expectFail(mutate(mk('reasons-extra'), (rep) => { rep.stages[0].reason_codes = ['FENCA_DOCS_OK', 'X']; }), /stages\[0\]\.reason_codes/, 'extra stages[0].reason_codes entry');
+  });
+
+  test('Wave Q (Q4): rathor verify cross-checks dogfood manifest.json sources against the distinct receipt sources', () => {
+    const mk = (name, dropReport) => {
+      const d = path.join(tmpDir, 'wq-sources-' + name);
+      const df = run(process.execPath, [rathorCli, 'dogfood', '--out', d, '--no-rust', '--json']);
+      assert.strictEqual(df.status, 0, df.stderr + df.stdout);
+      if (dropReport) fs.rmSync(path.join(d, 'dogfood-report.json'));
+      return d;
+    };
+    const edit = (d, fn) => {
+      const mp = path.join(d, 'manifest.json');
+      const m = JSON.parse(fs.readFileSync(mp, 'utf8'));
+      fn(m);
+      fs.writeFileSync(mp, JSON.stringify(m, null, 2) + '\n');
+      return run(process.execPath, [rathorCli, 'verify', d, '--json']);
+    };
+    const cases = [
+      ['drop-council', false, (m) => { m.sources = m.sources.filter((s) => s !== 'council'); }],
+      ['drop-council-noreport', true, (m) => { m.sources = m.sources.filter((s) => s !== 'council'); }],
+      ['missing', false, (m) => { delete m.sources; }],
+      ['reordered', false, (m) => { m.sources = m.sources.slice().reverse(); }],
+      ['duplicate', false, (m) => { m.sources = m.sources.concat(['council']); }],
+      ['extra', false, (m) => { m.sources = m.sources.concat(['mercy-security']).sort(); }],
+    ];
+    for (const [name, drop, fn] of cases) {
+      const r = edit(mk(name, drop), fn);
+      assert.notStrictEqual(r.status, 0, 'tampered manifest sources (' + name + ') must fail rathor verify');
+      assert.ok(JSON.parse(r.stdout).errors.some((e) => /manifest sources/.test(e)), 'expected manifest sources mismatch (' + name + '): ' + r.stdout);
+    }
+  });
+
+  test('Wave Q: rathor verify fails closed when a present dogfood-report.json lacks stages, verify_result or signed, and reports a wrong manifest stages_passed once', () => {
+    const mk = (name) => {
+      const d = path.join(tmpDir, 'wq-missing-' + name);
+      const df = run(process.execPath, [rathorCli, 'dogfood', '--out', d, '--no-rust', '--json']);
+      assert.strictEqual(df.status, 0, df.stderr + df.stdout);
+      return d;
+    };
+    for (const field of ['stages', 'verify_result', 'signed']) {
+      const d = mk(field);
+      const rp = path.join(d, 'dogfood-report.json');
+      const rep = JSON.parse(fs.readFileSync(rp, 'utf8'));
+      delete rep[field];
+      fs.writeFileSync(rp, JSON.stringify(rep, null, 2) + '\n');
+      const r = run(process.execPath, [rathorCli, 'verify', d, '--json']);
+      assert.notStrictEqual(r.status, 0, 'dogfood-report.json without ' + field + ' must fail rathor verify');
+      const re = new RegExp('dogfood-report\\.json ' + field + ' missing');
+      assert.ok(JSON.parse(r.stdout).errors.some((e) => re.test(e)), 'expected ' + field + ' missing error: ' + r.stdout);
+    }
+    // Offering Court nit: wrong manifest stages_passed is reported exactly once when the report is present.
+    const d = mk('dup');
+    const mp = path.join(d, 'manifest.json');
+    const m = JSON.parse(fs.readFileSync(mp, 'utf8'));
+    m.stages_passed = 3;
+    fs.writeFileSync(mp, JSON.stringify(m, null, 2) + '\n');
+    const r = run(process.execPath, [rathorCli, 'verify', d, '--json']);
+    assert.notStrictEqual(r.status, 0, 'tampered manifest stages_passed must fail rathor verify');
+    const hits = JSON.parse(r.stdout).errors.filter((e) => /^manifest stages_passed /.test(e));
+    assert.strictEqual(hits.length, 1, 'manifest stages_passed mismatch must be reported once: ' + r.stdout);
+  });
+
   console.log('ALL ' + passed + ' WAVE D DOGFOOD TESTS PASSED');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

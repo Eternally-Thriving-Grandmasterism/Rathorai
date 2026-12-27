@@ -1,0 +1,141 @@
+{
+  "schema": "INNOVATE-LOCK-1",
+  "project": "rathorai-wave-q-dogfood",
+  "base_idea_count": 8,
+  "seeds": [
+    {
+      "rank": 1,
+      "title": "check: Cross-check dogfood manifest.json sources aga... × Cross-check dogfood-report.json verify_result...",
+      "summary": "Seed from 2 base ideas: Cross-check dogfood manifest.json sources against the distinct receipt sources and report stages[... | Cross-check dogfood-report.json verify_result.sources against the distinct receipt sources in rat.... Shared themes: check, cross, distinct, dogfood, rathor, receipt, report, sources.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/dogfood/lib.js",
+        "tools/rathor-cli/verify.js"
+      ],
+      "kill_test": "Falsify \"Cross-check dogfood manifest.json sources against the distinct receipt source...\" and \"Cross-check dogfood-report.json verify_result.sources against the distinct re...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 2,
+      "title": "check: Cross-check dogfood-report.json stages[].sour... × Cross-check dogfood-report.json verify_result...",
+      "summary": "Seed from 2 base ideas: Cross-check dogfood-report.json stages[].source and stages[].engine_record against the matching r... | Cross-check dogfood-report.json verify_result.count and verify_result.head_hash against the verif.... Shared themes: check, cross, dogfood, rathor, receipt, report, verify.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/dogfood/lib.js",
+        "tools/rathor-cli/verify.js"
+      ],
+      "kill_test": "Falsify \"Cross-check dogfood-report.json stages[].source and stages[].engine_record ag...\" and \"Cross-check dogfood-report.json verify_result.count and verify_result.head_ha...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 3,
+      "title": "dogfood: Require dogfood-report.json schema RATHOR-DOG... × Require dogfood-report.json stages_total to b...",
+      "summary": "Seed from 2 base ideas: Require dogfood-report.json schema RATHOR-DOGFOOD-REPORT-1 in rathor verify and fail closed when ... | Require dogfood-report.json stages_total to be present and equal the verified receipt count in ra.... Shared themes: dogfood, present, rathor, report, require, stages, verify.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/dogfood/lib.js",
+        "tools/rathor-cli/verify.js"
+      ],
+      "kill_test": "Falsify \"Require dogfood-report.json schema RATHOR-DOGFOOD-REPORT-1 in rathor verify a...\" and \"Require dogfood-report.json stages_total to be present and equal the verified...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    }
+  ],
+  "claim_tier_gate": {
+    "passed": true,
+    "failures": []
+  },
+  "fenca_audit": {
+    "passed": true,
+    "exit_code": 0,
+    "seed_reports": [
+      {
+        "rank": 1,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 2,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 3,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      }
+    ]
+  },
+  "screen_name": {
+    "executed": false,
+    "passed": true,
+    "exit_code": 0,
+    "names": [],
+    "cast": [],
+    "output": "No new candidate names supplied."
+  },
+  "kill_test_log": [
+    {
+      "rank": 1,
+      "title": "check: Cross-check dogfood manifest.json sources aga... × Cross-check dogfood-report.json verify_result...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Cross-check dogfood manifest.json sources against the distinct receipt source...\" and \"Cross-check dogfood-report.json verify_result.sources against the distinct re...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 2,
+      "title": "check: Cross-check dogfood-report.json stages[].sour... × Cross-check dogfood-report.json verify_result...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Cross-check dogfood-report.json stages[].source and stages[].engine_record ag...\" and \"Cross-check dogfood-report.json verify_result.count and verify_result.head_ha...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 3,
+      "title": "dogfood: Require dogfood-report.json schema RATHOR-DOG... × Require dogfood-report.json stages_total to b...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Require dogfood-report.json schema RATHOR-DOGFOOD-REPORT-1 in rathor verify a...\" and \"Require dogfood-report.json stages_total to be present and equal the verified...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    }
+  ],
+  "mercy_check": {
+    "required": true,
+    "status": "PENDING",
+    "reviewer": null,
+    "note": "Confirm zero cruelty, zero overclaim, and clean attribution before production."
+  },
+  "recycler_summary": {
+    "carried_forward_count": 8
+  },
+  "passed": true,
+  "failures": [],
+  "packet_sha256": "2e98ad98e7b043db431b30483230cdee44e07575e8fa1d1d73ee957d7f904010"
+}

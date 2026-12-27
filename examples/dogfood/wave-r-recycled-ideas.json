@@ -1,0 +1,47 @@
+{
+  "schema": "INNOVATE-RECYCLER-LEDGER-1",
+  "base_ideas": [
+    {
+      "text": "Require dogfood-report.json stages_total to be present and equal the verified receipt count in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Deleting dogfood-report.json stages_total still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Require dogfood-report.json head_hash to be present and equal the computed chain head in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Deleting dogfood-report.json head_hash still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Cross-check dogfood-report.json verify_result.sources against the distinct receipt sources in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Removing council from dogfood-report.json verify_result.sources still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Cross-check dogfood-report.json stages[].source and stages[].engine_record against the matching receipt in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tools/dogfood/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Changing dogfood-report.json stages[0].source to council or stages[0].engine_record audited_count to 0 still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Run dogfood cross-checks whenever dogfood-report.json is present, so changing manifest.json bundle_type away from rathor-dogfood-self-audit cannot skip them",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Changing manifest.json bundle_type to other while also setting manifest stages_passed to 3, report schema to OTHER and deleting report stages still leaves rathor verify reporting VERIFY OK"
+    }
+  ],
+  "recycled_count": 5
+}
