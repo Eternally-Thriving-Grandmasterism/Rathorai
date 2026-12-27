@@ -1,0 +1,20 @@
+# RATHOR.AI™ Flagship Governance & Audit Monorepo (v1)
+# Copyright (c) 2026 Autonomicity Games Inc. | Author: Sherif (AlphaProMega) Botros
+# License: AG-SML v1.2 — Autonomicity Games Sovereign Mercy License
+# Zero skipped members: every workspace member compiles and passes cargo test + clippy.
+
+[workspace]
+resolver = "2"
+members = [
+    "crates/mercy-security",
+    "crates/mercy_tolc_operator_algebra",
+    "crates/sovereign-recovery",
+    "crates/lattice-conductor-v14",
+    "crates/mercy-demo-harness",
+]
+
+[workspace.dependencies]
+nalgebra = { version = "0.33", features = ["serde-serialize"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "1.0"

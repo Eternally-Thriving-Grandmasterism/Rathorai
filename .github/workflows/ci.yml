@@ -1,0 +1,103 @@
+name: CI — Rathorai v1
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  rust-workspace:
+    name: Rust workspace (test + clippy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Cargo test (zero skipped members)
+        run: cargo test --workspace
+      - name: Cargo clippy (all targets)
+        run: cargo clippy --workspace --all-targets
+      - name: Run 12-step governed tool-call demo
+        run: cargo run -p mercy-demo-harness -- scenario --auto
+
+  node-tools-and-kits:
+    name: Node tools (foundry-adapter + rathor-mcp + kits)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Demo 1 — foundry-adapter replay
+        run: node tools/foundry-adapter/cli.js replay
+      - name: foundry-adapter CLI & Ed25519 policy tests
+        run: |
+          node tests/foundry-adapter-cli-1.test.js
+          node tests/foundry-adapter-policy-ed25519-1.test.js
+      - name: Demo 2 — rathor-mcp & drop-in kits tests
+        run: |
+          node tools/rathor-mcp/test.js
+          node tests/rathor-mcp-stdio-1.test.js
+          node tests/rathor-dropin-kits-1.test.js
+
+  workers-api-sandbox:
+    name: Sandbox API Worker (vitest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm --prefix workers/api ci
+      - name: Run Vitest suite
+        run: npm --prefix workers/api test
+
+  claim-discipline-and-privacy:
+    name: Claim-discipline & privacy sweep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Claim-discipline sweep
+        run: |
+          set -euo pipefail
+          # Case-insensitive slogan sweep, including root .md files.
+          # LICENSE and LICENSE_CLARIFICATION.md keep inherited AG-SML v1.2 wording
+          # and stay with Legal Mate. This workflow file is excluded so the
+          # pattern text itself is not a hit.
+          slogan_pat="$(printf '%s' 'thunder loc'; printf '%s' 'ked|one org'; printf '%s' 'anism|unified org'; printf '%s' 'anism')"
+          slogan_hits="$(grep -rnIiE "$slogan_pat" \
+            --exclude-dir=.git --exclude-dir=node_modules \
+            --exclude=LICENSE --exclude=LICENSE_CLARIFICATION.md \
+            --exclude=ci.yml . || true)"
+          slogan_bad="$(printf '%s\n' "$slogan_hits" | grep -v '^$' | grep -viE 'No AGI / ASI / AGSi|research / ambition labels|Ambition labels\. Not certification evidence' || true)"
+          if [ -n "$slogan_bad" ]; then
+            printf '%s\n' "$slogan_bad"
+            echo "FAIL: slogan residue found."
+            exit 1
+          fi
+          claim_pat="$(printf '%s' '\\b(AG'; printf '%s' 'I|AS'; printf '%s' 'I|AGS'; printf '%s' 'i)\\b|surpass'; printf '%s' 'ing|Lean-ver'; printf '%s' 'ified|RATHOR\\.AI®|Ra-Thor®')"
+          claim_hits="$(grep -rnIiE "$claim_pat" \
+            --exclude-dir=.git --exclude-dir=node_modules \
+            --exclude=LICENSE --exclude=LICENSE_CLARIFICATION.md \
+            --exclude=ci.yml . || true)"
+          claim_bad="$(printf '%s\n' "$claim_hits" | grep -v '^$' | grep -viE 'not |no |never |refuse|forbidden|SURMISE|warranty|prohibition|dropped|denylist|has no AGI|research label|claim discipline|does not claim' || true)"
+          if [ -n "$claim_bad" ]; then
+            printf '%s\n' "$claim_bad"
+            echo "FAIL: Prohibited claim/slogan found."
+            exit 1
+          fi
+          if grep -rnI 'agsi-eval-rg' crates/ Cargo.toml; then
+            echo "FAIL: agsi-eval-rg reference found in crates."
+            exit 1
+          fi
+          if grep -rnI 'post_quantum_signatures' crates/; then
+            echo "FAIL: post-quantum signature stub found."
+            exit 1
+          fi
+          echo "PASS: Claim-discipline sweep clean."
