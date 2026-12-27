@@ -869,6 +869,86 @@ try {
     assert.ok(jsonBad.errors.some((e) => /dogfood-report\.json is not valid JSON/.test(e)), 'expected invalid report JSON error: ' + JSON.stringify(jsonBad.errors));
   });
 
+  test('Wave P (P1 + P2): rathor verify cross-checks dogfood manifest stages_passed and stages_total even without dogfood-report.json', () => {
+    const mk = (name) => {
+      const d = path.join(tmpDir, 'wp-manifest-' + name);
+      const df = run(process.execPath, [rathorCli, 'dogfood', '--out', d, '--no-rust', '--json']);
+      assert.strictEqual(df.status, 0, df.stderr + df.stdout);
+      return d;
+    };
+    const editManifest = (d, fn) => {
+      const mp = path.join(d, 'manifest.json');
+      const m = JSON.parse(fs.readFileSync(mp, 'utf8'));
+      fn(m);
+      fs.writeFileSync(mp, JSON.stringify(m, null, 2) + '\n');
+    };
+    // P1: no report, manifest stages_passed tampered
+    const p1 = mk('sp-noreport');
+    fs.rmSync(path.join(p1, 'dogfood-report.json'));
+    assert.strictEqual(run(process.execPath, [rathorCli, 'verify', p1, '--json']).status, 0, 'dogfood bundle without report must still verify when consistent');
+    editManifest(p1, (m) => { m.stages_passed = 3; });
+    const r1 = run(process.execPath, [rathorCli, 'verify', p1, '--json']);
+    assert.notStrictEqual(r1.status, 0, 'tampered manifest stages_passed without report must fail rathor verify');
+    assert.ok(JSON.parse(r1.stdout).errors.some((e) => /manifest stages_passed/.test(e)), 'expected manifest stages_passed mismatch: ' + r1.stdout);
+    // P2: manifest stages_total tampered (report present)
+    const p2 = mk('st');
+    editManifest(p2, (m) => { m.stages_total = 4; });
+    const r2 = run(process.execPath, [rathorCli, 'verify', p2, '--json']);
+    assert.notStrictEqual(r2.status, 0, 'tampered manifest stages_total must fail rathor verify');
+    assert.ok(JSON.parse(r2.stdout).errors.some((e) => /manifest stages_total/.test(e)), 'expected manifest stages_total mismatch: ' + r2.stdout);
+    // P2: no report, manifest stages_total tampered
+    const p2b = mk('st-noreport');
+    fs.rmSync(path.join(p2b, 'dogfood-report.json'));
+    editManifest(p2b, (m) => { m.stages_total = 4; });
+    const r2b = run(process.execPath, [rathorCli, 'verify', p2b, '--json']);
+    assert.notStrictEqual(r2b.status, 0, 'tampered manifest stages_total without report must fail rathor verify');
+  });
+
+  test('Wave P (P3 + P4 + P5): rathor verify cross-checks dogfood-report.json stages[].passed, verify_result.ok and signed', () => {
+    const mk = (name, extra) => {
+      const d = path.join(tmpDir, 'wp-report-' + name);
+      const df = run(process.execPath, [rathorCli, 'dogfood', '--out', d, '--no-rust', '--json'].concat(extra || []));
+      assert.strictEqual(df.status, 0, df.stderr + df.stdout);
+      return d;
+    };
+    const mutate = (d, fn) => {
+      const rp = path.join(d, 'dogfood-report.json');
+      const rep = JSON.parse(fs.readFileSync(rp, 'utf8'));
+      fn(rep);
+      fs.writeFileSync(rp, JSON.stringify(rep, null, 2) + '\n');
+      return run(process.execPath, [rathorCli, 'verify', d, '--json']);
+    };
+    // P3
+    const p3 = mk('stages');
+    const r3 = mutate(p3, (rep) => { rep.stages[0].passed = false; });
+    assert.notStrictEqual(r3.status, 0, 'tampered report stages[0].passed must fail rathor verify');
+    assert.ok(JSON.parse(r3.stdout).errors.some((e) => /stages\[0\]\.passed/.test(e)), 'expected stages[0].passed mismatch: ' + r3.stdout);
+    const p3b = mk('stages-len');
+    const r3b = mutate(p3b, (rep) => { rep.stages.pop(); });
+    assert.notStrictEqual(r3b.status, 0, 'report stages length mismatch must fail rathor verify');
+    // P4
+    const p4 = mk('vr');
+    const r4 = mutate(p4, (rep) => { rep.verify_result.ok = false; });
+    assert.notStrictEqual(r4.status, 0, 'tampered report verify_result.ok must fail rathor verify');
+    assert.ok(JSON.parse(r4.stdout).errors.some((e) => /verify_result\.ok/.test(e)), 'expected verify_result.ok mismatch: ' + r4.stdout);
+    // P5: unsigned bundle claiming signed=true
+    const p5 = mk('signed-unsigned');
+    assert.ok(!fs.existsSync(path.join(p5, 'signature.json')));
+    const r5 = mutate(p5, (rep) => { rep.signed = true; });
+    assert.notStrictEqual(r5.status, 0, 'unsigned bundle with report signed=true must fail rathor verify');
+    assert.ok(JSON.parse(r5.stdout).errors.some((e) => /dogfood-report\.json signed/.test(e)), 'expected signed mismatch: ' + r5.stdout);
+    // P5: signed bundle verifies, then claiming signed=false fails
+    const { privateKey } = crypto.generateKeyPairSync('ed25519');
+    const privPath = path.join(tmpDir, 'wp-priv.pem');
+    fs.writeFileSync(privPath, privateKey.export({ type: 'pkcs8', format: 'pem' }));
+    const p5s = mk('signed', ['--sign-key', privPath, '--key-id', 'wave-p-key']);
+    assert.ok(fs.existsSync(path.join(p5s, 'signature.json')));
+    const okSigned = run(process.execPath, [rathorCli, 'verify', p5s, '--json']);
+    assert.strictEqual(okSigned.status, 0, 'clean signed dogfood bundle must verify: ' + okSigned.stdout + okSigned.stderr);
+    const r5s = mutate(p5s, (rep) => { rep.signed = false; });
+    assert.notStrictEqual(r5s.status, 0, 'signed bundle with report signed=false must fail rathor verify');
+  });
+
   console.log('ALL ' + passed + ' WAVE D DOGFOOD TESTS PASSED');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

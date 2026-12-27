@@ -420,7 +420,7 @@ function verifyRtReceiptSignature(dir, manifest, receiptsText, options) {
 }
 
 // Wave O (O5): dogfood-report.json consistency check against the verified receipt chain.
-function crossCheckDogfoodReport(reportPath, receiptsText, manifest, chain) {
+function crossCheckDogfoodReport(reportPath, receiptsText, manifest, chain, bundleDir) {
   const errors = [];
   let report;
   try {
@@ -452,6 +452,62 @@ function crossCheckDogfoodReport(reportPath, receiptsText, manifest, chain) {
   if (typeof report.head_hash === 'string' && chain.head_hash && report.head_hash !== chain.head_hash) {
     errors.push('dogfood-report.json head_hash ' + report.head_hash + ' != computed head ' + chain.head_hash);
   }
+  // Wave P (P3): each report stages[].passed must match the matching receipt verdict (PASS).
+  if (report.stages !== undefined) {
+    if (!Array.isArray(report.stages)) {
+      errors.push('dogfood-report.json stages must be an array');
+    } else {
+      if (report.stages.length !== receipts.length) {
+        errors.push('dogfood-report.json stages length ' + report.stages.length + ' != verified receipt count ' + receipts.length);
+      }
+      const n = Math.min(report.stages.length, receipts.length);
+      for (let i = 0; i < n; i++) {
+        const st = report.stages[i];
+        const rc = receipts[i];
+        const stagePassed = Boolean(st && st.passed === true);
+        const receiptPassed = Boolean(rc && rc.verdict === 'PASS');
+        if (stagePassed !== receiptPassed) {
+          errors.push('dogfood-report.json stages[' + i + '].passed ' + JSON.stringify(st && st.passed) + ' != receipt verdict ' + JSON.stringify(rc && rc.verdict));
+        }
+        if (st && typeof st.name === 'string' && rc && typeof rc.action === 'string' && st.name !== rc.action) {
+          errors.push('dogfood-report.json stages[' + i + '].name ' + st.name + ' != receipt action ' + rc.action);
+        }
+      }
+    }
+  }
+  // Wave P (P4): report verify_result.ok must agree with the verified chain result.
+  if (report.verify_result !== undefined) {
+    const vr = report.verify_result;
+    if (!vr || typeof vr !== 'object' || typeof vr.ok !== 'boolean') {
+      errors.push('dogfood-report.json verify_result.ok must be a boolean');
+    } else if (vr.ok !== Boolean(chain.ok)) {
+      errors.push('dogfood-report.json verify_result.ok ' + vr.ok + ' != verified chain ok ' + Boolean(chain.ok));
+    }
+  }
+  // Wave P (P5): report signed must agree with the presence of signature.json.
+  if (report.signed !== undefined && bundleDir) {
+    const hasSignature = fs.existsSync(path.join(bundleDir, 'signature.json'));
+    if (report.signed !== hasSignature) {
+      errors.push('dogfood-report.json signed ' + JSON.stringify(report.signed) + ' != signature.json present ' + hasSignature);
+    }
+  }
+  return errors;
+}
+
+// Wave P (P1 + P2): manifest stages_passed / stages_total consistency for dogfood bundles,
+// checked whether or not dogfood-report.json is present.
+function crossCheckDogfoodManifestStages(receiptsText, manifest) {
+  const errors = [];
+  const receipts = receiptsText.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    try { return JSON.parse(l); } catch (e) { return null; }
+  });
+  const passCount = receipts.filter((r) => r && r.verdict === 'PASS').length;
+  if (manifest.stages_passed !== undefined && manifest.stages_passed !== passCount) {
+    errors.push('manifest stages_passed ' + JSON.stringify(manifest.stages_passed) + ' != PASS receipts ' + passCount);
+  }
+  if (manifest.stages_total !== undefined && manifest.stages_total !== receipts.length) {
+    errors.push('manifest stages_total ' + JSON.stringify(manifest.stages_total) + ' != verified receipt count ' + receipts.length);
+  }
   return errors;
 }
 
@@ -481,9 +537,16 @@ function verifyTarget(targetPath, options) {
       }
       // Wave O (O5): when a dogfood bundle carries dogfood-report.json, cross-check its ok,
       // stages_passed and head_hash against the verified RT-RECEIPT-v1 chain.
+      if (manifest && manifest.bundle_type === 'rathor-dogfood-self-audit') {
+        const manifestErrors = crossCheckDogfoodManifestStages(receiptsText, manifest);
+        if (manifestErrors.length > 0) {
+          res.ok = false;
+          res.errors.push(...manifestErrors);
+        }
+      }
       const reportPath = path.join(targetPath, 'dogfood-report.json');
       if (manifest && manifest.bundle_type === 'rathor-dogfood-self-audit' && fs.existsSync(reportPath)) {
-        const reportErrors = crossCheckDogfoodReport(reportPath, receiptsText, manifest, res);
+        const reportErrors = crossCheckDogfoodReport(reportPath, receiptsText, manifest, res, targetPath);
         if (reportErrors.length > 0) {
           res.ok = false;
           res.errors.push(...reportErrors);

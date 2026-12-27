@@ -1,0 +1,48 @@
+{
+  "schema": "INNOVATE-RECYCLER-LEDGER-1",
+  "base_ideas": [
+    {
+      "text": "Require dogfood-report.json schema RATHOR-DOGFOOD-REPORT-1 in rathor verify and add a tamper test",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tools/dogfood/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Changing dogfood-report.json schema to OTHER still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Cross-check dogfood-report.json verify_result.count against the verified receipt count in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Setting dogfood-report.json verify_result.count to 3 on a 9-receipt bundle still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Cross-check dogfood-report.json verify_result.head_hash against the computed chain head in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Replacing dogfood-report.json verify_result.head_hash with a different 64-hex value still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Cross-check dogfood manifest.json sources against the distinct receipt sources in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Removing council from a dogfood manifest.json sources list still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Cross-check dogfood-report.json stages[].reason_codes against the matching receipt reason_codes in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tools/dogfood/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Changing dogfood-report.json stages[0].reason_codes to FENCA_DOCS_FAIL while the receipt records FENCA_DOCS_OK still leaves rathor verify reporting VERIFY OK"
+    }
+  ],
+  "recycled_count": 5
+}
