@@ -820,6 +820,55 @@ try {
     assert.ok(doc.includes('How the next-wave recycler ledger is generated'), 'DOGFOOD-SELF-AUDIT.md must document the next-wave ledger rule');
   });
 
+  test('Wave O (O4): rathor verify fails closed when a dogfood bundle manifest.json head_hash is altered', () => {
+    const mDir = path.join(tmpDir, 'tamper-manifest');
+    const df = run(process.execPath, [rathorCli, 'dogfood', '--out', mDir, '--no-rust', '--json']);
+    assert.strictEqual(df.status, 0, df.stderr + df.stdout);
+    const ok = run(process.execPath, [rathorCli, 'verify', mDir, '--json']);
+    assert.strictEqual(ok.status, 0, ok.stderr + ok.stdout);
+    const mp = path.join(mDir, 'manifest.json');
+    const manifest = JSON.parse(fs.readFileSync(mp, 'utf8'));
+    manifest.head_hash = '0'.repeat(64);
+    fs.writeFileSync(mp, JSON.stringify(manifest, null, 2) + '\n');
+    const bad = run(process.execPath, [rathorCli, 'verify', mDir, '--json']);
+    assert.notStrictEqual(bad.status, 0, 'altered manifest head_hash must fail rathor verify');
+    const bj = JSON.parse(bad.stdout);
+    assert.strictEqual(bj.ok, false);
+    assert.ok(bj.errors.some((e) => /manifest head_hash/.test(e)), 'expected manifest head_hash mismatch: ' + bad.stdout);
+  });
+
+  test('Wave O (O5): rathor verify cross-checks dogfood-report.json ok, stages_passed and head_hash against the receipt chain', () => {
+    const mk = (name) => {
+      const d = path.join(tmpDir, 'report-' + name);
+      const df = run(process.execPath, [rathorCli, 'dogfood', '--out', d, '--no-rust', '--json']);
+      assert.strictEqual(df.status, 0, df.stderr + df.stdout);
+      return d;
+    };
+    const clean = mk('clean');
+    const okRes = run(process.execPath, [rathorCli, 'verify', clean, '--json']);
+    assert.strictEqual(okRes.status, 0, okRes.stderr + okRes.stdout);
+    assert.strictEqual(JSON.parse(okRes.stdout).dogfood_report_checked, true, 'clean dogfood bundle must report dogfood_report_checked=true');
+
+    const mutate = (name, fn) => {
+      const d = mk(name);
+      const rp = path.join(d, 'dogfood-report.json');
+      const rep = JSON.parse(fs.readFileSync(rp, 'utf8'));
+      const replacement = fn(rep, d);
+      fs.writeFileSync(rp, typeof replacement === 'string' ? replacement : JSON.stringify(rep, null, 2) + '\n');
+      const r = run(process.execPath, [rathorCli, 'verify', d, '--json']);
+      assert.notStrictEqual(r.status, 0, 'tampered dogfood-report.json (' + name + ') must fail rathor verify');
+      return JSON.parse(r.stdout);
+    };
+    const okBad = mutate('ok', (rep) => { rep.ok = false; });
+    assert.ok(okBad.errors.some((e) => /dogfood-report\.json ok/.test(e)), 'expected report ok mismatch: ' + JSON.stringify(okBad.errors));
+    const spBad = mutate('stages', (rep) => { rep.stages_passed = rep.stages_passed - 1; });
+    assert.ok(spBad.errors.some((e) => /dogfood-report\.json stages_passed/.test(e)), 'expected report stages_passed mismatch: ' + JSON.stringify(spBad.errors));
+    const hhBad = mutate('head', (rep) => { rep.head_hash = 'f'.repeat(64); });
+    assert.ok(hhBad.errors.some((e) => /dogfood-report\.json head_hash/.test(e)), 'expected report head_hash mismatch: ' + JSON.stringify(hhBad.errors));
+    const jsonBad = mutate('json', () => '{not json');
+    assert.ok(jsonBad.errors.some((e) => /dogfood-report\.json is not valid JSON/.test(e)), 'expected invalid report JSON error: ' + JSON.stringify(jsonBad.errors));
+  });
+
   console.log('ALL ' + passed + ' WAVE D DOGFOOD TESTS PASSED');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

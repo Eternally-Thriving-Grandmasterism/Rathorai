@@ -419,6 +419,42 @@ function verifyRtReceiptSignature(dir, manifest, receiptsText, options) {
   }
 }
 
+// Wave O (O5): dogfood-report.json consistency check against the verified receipt chain.
+function crossCheckDogfoodReport(reportPath, receiptsText, manifest, chain) {
+  const errors = [];
+  let report;
+  try {
+    report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+  } catch (e) {
+    return ['dogfood-report.json is not valid JSON: ' + e.message];
+  }
+  if (!report || typeof report !== 'object' || Array.isArray(report)) {
+    return ['dogfood-report.json must be a JSON object'];
+  }
+  const receipts = receiptsText.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    try { return JSON.parse(l); } catch (e) { return null; }
+  });
+  const passCount = receipts.filter((r) => r && r.verdict === 'PASS').length;
+  const expectedStagesPassed = typeof manifest.stages_passed === 'number' ? manifest.stages_passed : passCount;
+  if (typeof manifest.stages_passed === 'number' && manifest.stages_passed !== passCount) {
+    errors.push('manifest stages_passed ' + manifest.stages_passed + ' != PASS receipts ' + passCount);
+  }
+  if (report.stages_passed !== expectedStagesPassed) {
+    errors.push('dogfood-report.json stages_passed ' + JSON.stringify(report.stages_passed) + ' != verified stages_passed ' + expectedStagesPassed);
+  }
+  if (typeof report.stages_total === 'number' && report.stages_total !== receipts.length) {
+    errors.push('dogfood-report.json stages_total ' + report.stages_total + ' != verified receipt count ' + receipts.length);
+  }
+  const expectedOk = Boolean(chain.ok) && passCount === receipts.length && receipts.length > 0;
+  if (report.ok !== expectedOk) {
+    errors.push('dogfood-report.json ok ' + JSON.stringify(report.ok) + ' != verified chain ok ' + expectedOk);
+  }
+  if (typeof report.head_hash === 'string' && chain.head_hash && report.head_hash !== chain.head_hash) {
+    errors.push('dogfood-report.json head_hash ' + report.head_hash + ' != computed head ' + chain.head_hash);
+  }
+  return errors;
+}
+
 function verifyTarget(targetPath, options) {
   const opts = options || {};
   if (!fs.existsSync(targetPath)) {
@@ -442,6 +478,17 @@ function verifyTarget(targetPath, options) {
       if (sigRes.checked && !sigRes.valid) {
         res.ok = false;
         res.errors.push(sigRes.error || 'signature invalid');
+      }
+      // Wave O (O5): when a dogfood bundle carries dogfood-report.json, cross-check its ok,
+      // stages_passed and head_hash against the verified RT-RECEIPT-v1 chain.
+      const reportPath = path.join(targetPath, 'dogfood-report.json');
+      if (manifest && manifest.bundle_type === 'rathor-dogfood-self-audit' && fs.existsSync(reportPath)) {
+        const reportErrors = crossCheckDogfoodReport(reportPath, receiptsText, manifest, res);
+        if (reportErrors.length > 0) {
+          res.ok = false;
+          res.errors.push(...reportErrors);
+        }
+        res.dogfood_report_checked = true;
       }
       return res;
     }

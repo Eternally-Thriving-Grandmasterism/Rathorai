@@ -495,5 +495,21 @@ test('Wave J (J4): --strict-extra fails on orphaned cargo-licenses.lock.json ent
   console.log('  PASS  Wave N (N2): rathor sbom --timestamp rejects non-strict ISO-8601 UTC values fail closed');
 }
 
+// Wave O (O3): rathor sbom --timestamp with a missing value fails closed
+{
+  const cp = require('child_process');
+  const rathor = path.join(repoRoot, 'tools', 'rathor-cli', 'cli.js');
+  const out = path.join(os.tmpdir(), 'rathor-sbom-missing-ts-' + process.pid + '.json');
+  try { fs.rmSync(out, { force: true }); } catch (e) {}
+  const r1 = cp.spawnSync(process.execPath, [rathor, 'sbom', '--out', out, '--timestamp'], { cwd: repoRoot, encoding: 'utf8' });
+  assert.strictEqual(r1.status, 2, 'trailing --timestamp without a value must exit 2: ' + r1.stderr + r1.stdout);
+  assert.ok(/SBOM MISSING TIMESTAMP/.test(r1.stderr), 'expected SBOM MISSING TIMESTAMP: ' + r1.stderr);
+  assert.ok(!fs.existsSync(out), 'missing --timestamp value must not write an SBOM');
+  const r2 = cp.spawnSync(process.execPath, [rathor, 'sbom', '--timestamp', '--check'], { cwd: repoRoot, encoding: 'utf8' });
+  assert.strictEqual(r2.status, 2, '--timestamp followed by another flag must exit 2: ' + r2.stderr + r2.stdout);
+  passed += 1;
+  console.log('  PASS  Wave O (O3): rathor sbom --timestamp with a missing value fails closed');
+}
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

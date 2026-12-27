@@ -450,6 +450,16 @@ function runChild(inputBuf, env) {
   var benchBaseline = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'tools', 'bench', 'baseline.json'), 'utf8'));
   ok(d1.body.bench_baseline_runner_profile && JSON.stringify(d1.body.bench_baseline_runner_profile) === JSON.stringify(benchBaseline.runner_profile), 'Wave N (N3): dogfood_audit exposes bench_baseline_runner_profile equal to pinned baseline runner_profile');
   ok(Array.isArray(d1.body.bench_tolerance_sources) && d1.body.bench_tolerance_sources.indexOf('baseline_metric') !== -1 && JSON.stringify(d1.body.bench_tolerance_sources) === JSON.stringify(d1.body.bench_tolerance_sources.slice().sort()), 'Wave N (N3): dogfood_audit exposes sorted bench_tolerance_sources including baseline_metric');
+  var dBadCal = tc('dogfood_audit', { timestamp_utc: '2026-02-30T00:00:00Z' });
+  var dBadDate = tc('dogfood_audit', { timestamp_utc: '2026-12-26' });
+  ok(dBadCal.isError && /strict ISO-8601 UTC/.test(String(dBadCal.body.error)) && !/no JSON report/.test(String(dBadCal.body.error)), 'Wave O (O2): dogfood_audit reports a clear strict ISO-8601 UTC error for impossible calendar date: ' + JSON.stringify(dBadCal.body));
+  ok(dBadDate.isError && /strict ISO-8601 UTC/.test(String(dBadDate.body.error)), 'Wave O (O2): dogfood_audit reports a clear strict ISO-8601 UTC error for date-only timestamp: ' + JSON.stringify(dBadDate.body));
+  var sbBadCal = tc('sbom_audit', { timestamp_utc: '2026-02-30T00:00:00Z' });
+  var sbOffset = tc('sbom_audit', { timestamp_utc: '2026-12-26T00:00:00+00:00' });
+  var sbGood = tc('sbom_audit', { timestamp_utc: '2026-12-26T00:00:00.000Z' });
+  ok(sbBadCal.isError && /strict ISO-8601 UTC/.test(String(sbBadCal.body.error)), 'Wave O (O1): sbom_audit rejects impossible calendar date timestamp_utc: ' + JSON.stringify(sbBadCal.body).slice(0, 160));
+  ok(sbOffset.isError && /strict ISO-8601 UTC/.test(String(sbOffset.body.error)), 'Wave O (O1): sbom_audit rejects non-Z offset timestamp_utc');
+  ok(!sbGood.isError && sbGood.body.ok === true, 'Wave O (O1): sbom_audit accepts strict ISO-8601 UTC timestamp_utc with milliseconds');
   var sb = tc('sbom_audit');
   ok(!sb.isError && sb.body.ok === true && sb.body.status === 'PASS', 'sbom_audit passes');
   ok(sb.body.component_count === 221 && sb.body.format === 'CycloneDX-1.5', 'sbom_audit returns component counts');

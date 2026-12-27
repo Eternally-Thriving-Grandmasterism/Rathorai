@@ -1,0 +1,76 @@
+{
+  "base_ideas": [
+    {
+      "text": "Apply strict ISO-8601 UTC calendar validation to MCP sbom_audit timestamp_utc and return a clear invalid timestamp_utc error from MCP dogfood_audit",
+      "sources": [
+        "tools/rathor-mcp/server.js",
+        "tools/rathor-mcp/test.js",
+        "tools/sbom/generate-sbom.js",
+        "tools/dogfood/cli.js"
+      ],
+      "evidence": "Wave O made MCP sbom_audit reject impossible calendar dates and non-Z offsets, and made MCP dogfood_audit report a clear strict ISO-8601 UTC error instead of dogfood self-audit produced no JSON report"
+    },
+    {
+      "text": "Make rathor sbom --timestamp with a missing value fail closed and add a tamper-detection test for an altered dogfood manifest.json head_hash",
+      "sources": [
+        "tools/sbom/generate-sbom.js",
+        "tests/sbom-generator-1.test.js",
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Wave O made a missing rathor sbom --timestamp value exit 2 and asserted rathor verify fails closed on an altered dogfood manifest.json head_hash"
+    },
+    {
+      "text": "Cross-check dogfood-report.json ok, stages_passed and head_hash against the verified RT-RECEIPT-v1 chain in rathor verify and add tamper tests",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tools/dogfood/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Wave O made rathor verify fail closed when dogfood-report.json ok, stages_passed or head_hash disagree with the verified chain or the report is invalid JSON"
+    },
+    {
+      "text": "Cross-check manifest.json stages_passed against PASS receipt verdicts in rathor verify even when dogfood-report.json is absent",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Deleting dogfood-report.json and setting manifest.json stages_passed to 3 on a 9-receipt dogfood bundle still leaves rathor verify reporting VERIFY OK, because the manifest stages_passed check only runs inside the dogfood-report cross-check"
+    },
+    {
+      "text": "Cross-check manifest.json stages_total against the verified receipt count for dogfood bundles in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Setting a dogfood manifest.json stages_total to 4 on a 9-receipt bundle still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Cross-check dogfood-report.json stages[].passed against the matching receipt verdicts in rathor verify and add a tamper test",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tools/dogfood/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Setting dogfood-report.json stages[0].passed to false while stages_passed stays 9 still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Cross-check dogfood-report.json verify_result.ok against the verified RT-RECEIPT-v1 chain in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tools/dogfood/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Setting dogfood-report.json verify_result.ok to false still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Cross-check dogfood-report.json signed against the presence of signature.json in the dogfood bundle in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tools/dogfood/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Setting dogfood-report.json signed to true on an unsigned dogfood bundle without signature.json still leaves rathor verify reporting VERIFY OK"
+    }
+  ]
+}

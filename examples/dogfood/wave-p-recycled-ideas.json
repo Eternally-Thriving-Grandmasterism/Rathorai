@@ -1,0 +1,49 @@
+{
+  "schema": "INNOVATE-RECYCLER-LEDGER-1",
+  "base_ideas": [
+    {
+      "text": "Cross-check manifest.json stages_passed against PASS receipt verdicts in rathor verify even when dogfood-report.json is absent",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Deleting dogfood-report.json and setting manifest.json stages_passed to 3 on a 9-receipt dogfood bundle still leaves rathor verify reporting VERIFY OK, because the manifest stages_passed check only runs inside the dogfood-report cross-check"
+    },
+    {
+      "text": "Cross-check manifest.json stages_total against the verified receipt count for dogfood bundles in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Setting a dogfood manifest.json stages_total to 4 on a 9-receipt bundle still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Cross-check dogfood-report.json stages[].passed against the matching receipt verdicts in rathor verify and add a tamper test",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tools/dogfood/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Setting dogfood-report.json stages[0].passed to false while stages_passed stays 9 still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Cross-check dogfood-report.json verify_result.ok against the verified RT-RECEIPT-v1 chain in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tools/dogfood/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Setting dogfood-report.json verify_result.ok to false still leaves rathor verify reporting VERIFY OK"
+    },
+    {
+      "text": "Cross-check dogfood-report.json signed against the presence of signature.json in the dogfood bundle in rathor verify",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tools/dogfood/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Setting dogfood-report.json signed to true on an unsigned dogfood bundle without signature.json still leaves rathor verify reporting VERIFY OK"
+    }
+  ],
+  "recycled_count": 5
+}

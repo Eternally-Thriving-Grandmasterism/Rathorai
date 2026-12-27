@@ -185,6 +185,19 @@ function listPolicies() {
   });
 }
 
+// Wave O: strict ISO-8601 UTC timestamp check (YYYY-MM-DDTHH:MM:SS[.fff]Z, real calendar date), matching tools/dogfood/cli.js and tools/sbom/generate-sbom.js.
+function isStrictIso8601Utc(value) {
+  if (typeof value !== 'string') return false;
+  var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?Z$/.exec(value);
+  if (!m) return false;
+  var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  var h = Number(m[4]), mi = Number(m[5]), s = Number(m[6]);
+  if (mo < 1 || mo > 12 || h > 23 || mi > 59 || s > 59) return false;
+  var leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  var dim = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+  return d >= 1 && d <= dim;
+}
+
 var TOOLS = [
   {
     name: 'rathor_list_policies',
@@ -571,6 +584,8 @@ var TOOLS = [
       var cliArgs = [path.join(REPO_ROOT, 'tools', 'dogfood', 'cli.js'), '--no-rust', '--json'];
       if (args.timestamp_utc !== undefined) {
         if (typeof args.timestamp_utc !== 'string' || Number.isNaN(Date.parse(args.timestamp_utc))) throw toolError('timestamp_utc must be an ISO-8601 UTC string');
+        // Wave O (O2): reject non-strict ISO-8601 UTC values with a clear error before invoking the dogfood CLI.
+        if (!isStrictIso8601Utc(args.timestamp_utc)) throw toolError('timestamp_utc must be a strict ISO-8601 UTC string with a real calendar date (e.g. 2026-12-26T00:00:00Z): ' + args.timestamp_utc);
         cliArgs.push('--timestamp', args.timestamp_utc);
       }
       var tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rathor-mcp-dogfood-'));
@@ -624,6 +639,8 @@ var TOOLS = [
       var ts = '1970-01-01T00:00:00Z';
       if (args.timestamp_utc !== undefined) {
         if (typeof args.timestamp_utc !== 'string' || Number.isNaN(Date.parse(args.timestamp_utc))) throw toolError('timestamp_utc must be an ISO-8601 UTC string');
+        // Wave O (O1): strict ISO-8601 UTC calendar validation, matching the rathor sbom CLI.
+        if (!isStrictIso8601Utc(args.timestamp_utc)) throw toolError('timestamp_utc must be a strict ISO-8601 UTC string with a real calendar date (e.g. 2026-12-26T00:00:00Z): ' + args.timestamp_utc);
         ts = args.timestamp_utc;
       }
       var res = sbomLib.auditAndBuildSbom(REPO_ROOT, { timestampUtc: ts, checkVendoredSync: true, strictExtra: true });

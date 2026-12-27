@@ -837,6 +837,11 @@ function main(argv) {
     else if (args[i] === '--check-vendored-sync') checkVendoredSync = true;
     else if (args[i] === '--strict-extra') strictExtra = true;
     else if (args[i] === '--refresh-vendored-lock') { refreshVendored = true; if (args[i + 1] && !args[i + 1].startsWith('--')) refreshVendoredPath = path.resolve(args[++i]); }
+    else if (args[i] === '--timestamp' && (!args[i + 1] || args[i + 1].startsWith('--'))) {
+      // Wave O (O3): --timestamp without a value fails closed instead of silently using the current time.
+      console.error('SBOM MISSING TIMESTAMP: --timestamp requires a strict ISO-8601 UTC value (e.g. 2026-12-26T00:00:00Z)');
+      process.exit(2);
+    }
     else if (args[i] === '--timestamp' && args[i + 1]) {
       timestampUtc = args[++i];
       if (!isStrictIso8601Utc(timestampUtc)) {
