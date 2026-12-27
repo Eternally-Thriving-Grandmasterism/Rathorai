@@ -89,6 +89,12 @@ impl FencaEternalCheck {
     }
 }
 
+impl Default for FencaEternalCheck {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 struct Check {
     passed: bool,
     reasons: Vec<String>,

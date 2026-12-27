@@ -538,7 +538,6 @@ dependencies = [
  "nalgebra",
  "serde",
  "serde_json",
- "thiserror",
 ]
 
 [[package]]
@@ -920,7 +919,6 @@ name = "sovereign-recovery"
 version = "14.15.0"
 dependencies = [
  "serde",
- "serde_json",
  "tokio",
 ]
 

@@ -47,6 +47,11 @@ The server is read-only on your files: it does not modify policy packs, audit bu
 
 See `kits/claude/README.md` and `kits/cursor/README.md` for step-by-step instructions.
 
+## Additional Host Templates (Wave C)
+
+- `kits/windsurf/mcp.example.json` — Windsurf workspace MCP template (`kits/windsurf/README.md`)
+- `kits/generic-stdio/mcp.example.json` — Generic MCP stdio host template (`kits/generic-stdio/README.md`)
+
 ## RATHOR_MCP_ALLOW_ROOT
 
 Set `RATHOR_MCP_ALLOW_ROOT` in the server's `env` to the directory that holds your audit bundles and public verification keys. When it is set, `rathor_verify_audit_bundle` refuses any `bundle_dir` or `verify_key_path` (and any bundle file or key reached through a symlink) that resolves outside that directory, and refuses access if the directory cannot be resolved. Best practice: always set it when an automated client can call the server, point it at a dedicated folder, and keep private signing keys outside it (verification only ever needs the public key PEM).

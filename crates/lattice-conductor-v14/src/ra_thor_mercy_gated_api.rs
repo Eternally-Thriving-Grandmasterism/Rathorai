@@ -8,6 +8,7 @@
 //! - apply-class must pass mercy-security admit_or_block
 //! - apply-class payload is mapped into ambient g and scored (feature map)
 //! - apply-class then calls `bounded_evolution_step` (E4), fail-closed
+//!
 //! Read-class (health / loop status) may proceed without those extra edges.
 //! A `handle_request` return that never calls E4 records `wrap not counted`.
 //! Engine and threshold still run before admit, so this is not E1→E2→E3→E4.
@@ -82,6 +83,7 @@ pub const WRAP_NOT_COUNTED: &str = "wrap not counted";
 /// `counted` stays false on this tip. Engine and threshold still run before
 /// admit, so E1 then E2 then E3 then E4 is not claimed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Default)]
 pub struct WrapAccount {
     pub e4_called: bool,
     /// True only when E1, E2, E3, and E4 have each fired in that order.
@@ -110,15 +112,6 @@ impl WrapAccount {
     }
 }
 
-impl Default for WrapAccount {
-    fn default() -> Self {
-        Self {
-            e4_called: false,
-            counted: false,
-            miss: None,
-        }
-    }
-}
 
 /// Outbound response.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -657,10 +650,7 @@ fn now_secs() -> u64 {
 fn e4_bounded_step_allows(mercy_alignment: f64) -> bool {
     let protocol = sovereign_recovery::SovereignRecoveryProtocol::new();
     let step = protocol.bounded_evolution_step("handle_request", mercy_alignment);
-    match poll_now(step) {
-        Some(ok) => ok,
-        None => false,
-    }
+    poll_now(step).unwrap_or_default()
 }
 
 /// `bounded_evolution_step` does not await. A later `.await` that stays pending fails closed.

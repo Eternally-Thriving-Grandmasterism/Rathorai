@@ -1144,8 +1144,10 @@ mod tests {
         let cfg = PrefixConfig::default();
         assert!(!cfg.observer_model);
         assert_eq!(cfg.observer_bonus(&[]), 0);
-        let mut on = PrefixConfig::default();
-        on.observer_model = true;
+        let on = PrefixConfig {
+            observer_model: true,
+            ..PrefixConfig::default()
+        };
         assert_eq!(on.observer_bonus(&[search("x")]), 0);
         let steps = vec![
             search("get_tree_safe crates/lattice-conductor-v14"),

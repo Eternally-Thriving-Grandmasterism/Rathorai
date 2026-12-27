@@ -7,9 +7,11 @@
 
 use std::collections::HashSet;
 
+pub type CharacteristicFn = Box<dyn Fn(&HashSet<String>) -> f64 + Send + Sync>;
+
 pub struct CooperativeGame {
     pub players: Vec<String>,
-    pub characteristic_function: Box<dyn Fn(&HashSet<String>) -> f64 + Send + Sync>,
+    pub characteristic_function: CharacteristicFn,
 }
 
 impl CooperativeGame {
@@ -33,9 +35,9 @@ impl CooperativeGame {
 
         for mask in 0..(1 << n) {
             let mut coalition = HashSet::new();
-            for i in 0..n {
+            for (i, player) in players.iter().enumerate() {
                 if (mask & (1 << i)) != 0 {
-                    coalition.insert(players[i].clone());
+                    coalition.insert(player.clone());
                 }
             }
 
@@ -94,9 +96,9 @@ impl CooperativeGame {
 
         for mask in 0..(1 << n) {
             let mut coalition = HashSet::new();
-            for i in 0..n {
+            for (i, player) in self.players.iter().enumerate() {
                 if (mask & (1 << i)) != 0 {
-                    coalition.insert(self.players[i].clone());
+                    coalition.insert(player.clone());
                 }
             }
 

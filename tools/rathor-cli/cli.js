@@ -12,7 +12,7 @@ function printHelp() {
     'rathor — RATHOR.AI unified offline receipt & bundle verifier',
     '',
     'Usage:',
-    '  rathor verify <bundle-dir-or-file> [--public-key <PEM>] [--require-signature] [--json]',
+    '  rathor verify <bundle-dir-or-file> [--public-key <PEM>] [--keyring <keyring.json>] [--as-of <ISO-UTC>] [--require-signature] [--json]',
     '  rathor --help',
     '',
     'Supported formats (auto-detected):',
@@ -36,12 +36,18 @@ function main(argv) {
   }
   let target = null;
   let publicKeyPath = null;
+  let keyringPath = null;
+  let asOfUtc = null;
   let requireSignature = false;
   let asJson = false;
   for (let i = 1; i < args.length; i++) {
     const a = args[i];
     if (a === '--public-key') {
       publicKeyPath = args[++i];
+    } else if (a === '--keyring') {
+      keyringPath = args[++i];
+    } else if (a === '--as-of') {
+      asOfUtc = args[++i];
     } else if (a === '--require-signature') {
       requireSignature = true;
     } else if (a === '--json') {
@@ -54,7 +60,7 @@ function main(argv) {
     console.error('Usage: rathor verify <bundle-dir-or-file> [--public-key <PEM>] [--require-signature] [--json]');
     process.exit(2);
   }
-  const res = verifyTarget(target, { publicKeyPath, requireSignature });
+  const res = verifyTarget(target, { publicKeyPath, keyringPath, asOfUtc, requireSignature });
   if (asJson) {
     console.log(JSON.stringify(res, null, 2));
   } else if (res.ok) {

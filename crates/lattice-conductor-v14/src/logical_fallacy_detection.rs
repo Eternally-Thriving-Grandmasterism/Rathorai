@@ -86,11 +86,10 @@ impl LogicalFallacyDetector {
         let mut circular = HashSet::new();
 
         for &claim_id in graph.claims.keys() {
-            if !visited.contains(&claim_id) {
-                if Self::dfs_has_cycle(claim_id, &adj, &mut visited, &mut rec_stack) {
+            if !visited.contains(&claim_id)
+                && Self::dfs_has_cycle(claim_id, &adj, &mut visited, &mut rec_stack) {
                     circular.insert(claim_id);
                 }
-            }
         }
 
         circular

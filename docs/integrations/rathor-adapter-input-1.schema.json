@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rathor.ai/schemas/rathor-adapter-input-1.schema.json",
+  "title": "RATHOR.AI Adapter Action Input Schema (rathor-adapter-input-1) — DRAFT",
+  "description": "Canonical structured governance request evaluated by RATHOR.AI adapters.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "actor",
+    "action",
+    "resource",
+    "jurisdiction",
+    "policy_checks"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "actor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "action": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resource": {
+      "type": "string",
+      "minLength": 1
+    },
+    "jurisdiction": {
+      "type": "string",
+      "minLength": 2
+    },
+    "policy_checks": {
+      "type": "object",
+      "properties": {
+        "impact": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "human_approved": {
+          "type": "boolean"
+        }
+      }
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}

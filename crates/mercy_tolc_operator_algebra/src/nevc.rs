@@ -39,18 +39,15 @@ impl ContributionClass {
 /// Transient low-valence / trauma-linked states must not be permanently sealed
 /// as zombie without recovery trajectory evaluation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Default)]
 pub enum CompassionRecoveryState {
     /// Recovery pathways remain open (default for borderline / trauma cases).
+    #[default]
     Open,
     /// Classification is durable for this window (sustained pattern, not transient).
     Sealed,
 }
 
-impl Default for CompassionRecoveryState {
-    fn default() -> Self {
-        CompassionRecoveryState::Open
-    }
-}
 
 impl CompassionRecoveryState {
     pub fn is_open(self) -> bool {
@@ -125,16 +122,13 @@ impl NevcResult {
 
 /// Horizon weighting model (Phase 4 refinement).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Default)]
 pub enum HorizonModel {
+    #[default]
     Linear,
     Exponential,
 }
 
-impl Default for HorizonModel {
-    fn default() -> Self {
-        HorizonModel::Linear
-    }
-}
 
 /// Configuration for the discrete NEVC integrator.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -281,9 +275,7 @@ pub fn compute_nevc(samples: &[NevcSample], config: &NevcConfig) -> NevcResult {
 
     // Compassion policy: transient samples keep recovery Open; sustained
     // negative pattern may Seal. Contributors always leave recovery Open.
-    let recovery = if class.is_contributor() {
-        CompassionRecoveryState::Open
-    } else if config.respect_transient && any_transient {
+    let recovery = if class.is_contributor() || (config.respect_transient && any_transient) {
         CompassionRecoveryState::Open
     } else if samples.len() >= 3 && score < -0.5 {
         // Sustained strong negative window → seal for this evaluation only.

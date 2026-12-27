@@ -10,13 +10,15 @@ var readline = require('readline');
 var ROOT = path.join(__dirname, '..');
 var KITS = path.join(ROOT, 'kits');
 var EXPECTED_HEAD = 'ad48534d9f00cca66c168c07d990890b72bc893282f0f0996ae30d11ea515171';
-var TOOLS = ['rathor_list_policies', 'rathor_evaluate_action', 'rathor_verify_audit_bundle', 'rathor_replay_demo'];
+var TOOLS = ['rathor_list_policies', 'rathor_evaluate_action', 'rathor_verify_audit_bundle', 'rathor_replay_demo', 'export_bundle', 'council_review', 'innovate_lock'];
 var JSON_TEMPLATES = [
   'kits/claude/claude_desktop_config.example.json',
   'kits/claude/mcp.example.json',
-  'kits/cursor/mcp.example.json'
+  'kits/cursor/mcp.example.json',
+  'kits/windsurf/mcp.example.json',
+  'kits/generic-stdio/mcp.example.json'
 ];
-var NOTICE_FILES = ['kits/README.md', 'kits/claude/README.md', 'kits/cursor/README.md'];
+var NOTICE_FILES = ['kits/README.md', 'kits/claude/README.md', 'kits/cursor/README.md', 'kits/windsurf/README.md', 'kits/generic-stdio/README.md'];
 
 var passed = 0;
 var failed = 0;
@@ -166,7 +168,7 @@ function smoke(rel) {
         var list = await request('tools/list');
         var names = list.result && Array.isArray(list.result.tools) ? list.result.tools.map(function (t) { return t.name; }) : [];
         TOOLS.forEach(function (t) { check(rel + ' smoke: tools/list includes ' + t, names.indexOf(t) !== -1, names.join(',')); });
-        check(rel + ' smoke: tools/list has exactly 4 tools', names.length === 4, String(names.length));
+        check(rel + ' smoke: tools/list has exactly 7 tools', names.length === 7, String(names.length));
         var rep = toolJson(await request('tools/call', { name: 'rathor_replay_demo', arguments: {} }));
         check(rel + ' smoke: rathor_replay_demo succeeds', !!rep && !rep.isError, JSON.stringify(rep));
         check(rel + ' smoke: replay head_hash is ' + EXPECTED_HEAD, !!rep && !!rep.body && rep.body.head_hash === EXPECTED_HEAD, rep && rep.body && rep.body.head_hash);
@@ -192,6 +194,8 @@ function smoke(rel) {
 (async function () {
   await smoke('kits/claude/mcp.example.json');
   await smoke('kits/cursor/mcp.example.json');
+  await smoke('kits/windsurf/mcp.example.json');
+  await smoke('kits/generic-stdio/mcp.example.json');
   console.log('\n' + passed + ' passed, ' + failed + ' failed');
   process.exit(failed ? 1 : 0);
 })();

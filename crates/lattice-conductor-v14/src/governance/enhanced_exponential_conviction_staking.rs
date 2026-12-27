@@ -23,7 +23,7 @@ impl ConvictionStake {
 
 /// Score conviction stakes for a proposal.
 pub fn score_self_evolution_proposal_with_mercy(
-    proposal_id: &str,
+    _proposal_id: &str,
     stakes: &[ConvictionStake],
 ) -> (f64, Vec<String>) {
     let mut total_conviction = 0.0;

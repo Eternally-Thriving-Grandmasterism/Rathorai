@@ -38,7 +38,7 @@
         let mut basis = LivingMercyBasis::canonical();
         basis.e[(0, 1)] += 1e-4; basis.e[(9, 3)] -= 2e-4; basis.e[(2, 5)] += 5e-5;
         assert!(ModifiedGramSchmidt::purify(&mut basis) < 1e-10);
-        let gram: MercyGram = basis.e.transpose() * &basis.e;
+        let gram: MercyGram = basis.e.transpose() * basis.e;
         for i in 0..MERCY_DIM {
             assert_relative_eq!(gram[(i, i)], 1.0, epsilon = 1e-10);
             for j in (i + 1)..MERCY_DIM { assert_relative_eq!(gram[(i, j)], 0.0, epsilon = 1e-10); }
@@ -50,8 +50,8 @@
 
     #[test]
     fn ambient_dim_is_elevated() {
-        assert!(AMBIENT_DIM > MERCY_DIM);
         let b = LivingMercyBasis::canonical();
+        assert!(b.ambient_dim() > b.mercy_dim());
         assert_eq!(b.ambient_dim(), 16);
         assert_eq!(b.mercy_dim(), 8);
     }
@@ -116,7 +116,7 @@
         assert!(proj.verify_symmetry(1e-10));
         assert!(proj.verify_symmetric_psd(1e-9));
         let p = proj.basis.projector_matrix();
-        assert!((&p * &p - &p).norm().is_finite());
+        assert!((p * p - p).norm().is_finite());
     }
 
     #[test]
@@ -143,7 +143,7 @@
         b.tikhonov_lambda = 1e-4;
         let p = b.projector_matrix_tikhonov(b.tikhonov_lambda);
         assert!(p.iter().all(|x| x.is_finite()));
-        assert!((&p - p.transpose()).norm() < 1e-10);
+        assert!((p - p.transpose()).norm() < 1e-10);
         let eig = nalgebra::SymmetricEigen::new((p + p.transpose()) * 0.5);
         assert!(eig.eigenvalues.iter().all(|ev| *ev >= -1e-8));
     }

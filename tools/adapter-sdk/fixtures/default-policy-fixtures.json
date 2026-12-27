@@ -1,0 +1,66 @@
+{
+  "schema": "rathor-policy-fixtures-1",
+  "policy": "default-governance",
+  "cases": [
+    {
+      "name": "ca_low_impact_allow",
+      "request": {
+        "request_id": "fix-01",
+        "actor": "analyst@example.ca",
+        "action": "read_record",
+        "resource": "dataset:ca-01",
+        "jurisdiction": "CA-ON",
+        "policy_checks": {
+          "impact": "low",
+          "human_approved": false
+        }
+      },
+      "expected_decision": "ALLOW"
+    },
+    {
+      "name": "prohibited_action_deny",
+      "request": {
+        "request_id": "fix-02",
+        "actor": "admin@example.ca",
+        "action": "delete_audit_log",
+        "resource": "audit:main",
+        "jurisdiction": "CA-ON",
+        "policy_checks": {
+          "impact": "low",
+          "human_approved": true
+        }
+      },
+      "expected_decision": "DENY"
+    },
+    {
+      "name": "high_impact_unapproved_review",
+      "request": {
+        "request_id": "fix-03",
+        "actor": "ops@example.ca",
+        "action": "rotate_gateway",
+        "resource": "gateway:ca-01",
+        "jurisdiction": "CA-QC",
+        "policy_checks": {
+          "impact": "high",
+          "human_approved": false
+        }
+      },
+      "expected_decision": "REVIEW"
+    },
+    {
+      "name": "outside_canada_review",
+      "request": {
+        "request_id": "fix-04",
+        "actor": "analyst@example.us",
+        "action": "read_record",
+        "resource": "dataset:ca-01",
+        "jurisdiction": "US-NY",
+        "policy_checks": {
+          "impact": "low",
+          "human_approved": false
+        }
+      },
+      "expected_decision": "REVIEW"
+    }
+  ]
+}

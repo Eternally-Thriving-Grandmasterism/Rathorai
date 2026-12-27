@@ -15,6 +15,8 @@ var fs = require('fs');
 var os = require('os');
 var path = require('path');
 var lib = require('../foundry-adapter/lib.js');
+var rathorVerify = require('../rathor-cli/verify.js');
+var innovateLock = require('../innovate-lock/lib.js');
 
 var SERVER_NAME = 'rathor-mcp';
 var SERVER_VERSION = '0.1.0';
@@ -318,6 +320,237 @@ var TOOLS = [
       } finally {
         fs.rmSync(work, { recursive: true, force: true });
       }
+    }
+  },
+  {
+    name: 'export_bundle',
+    description: 'Evaluate structured action requests (or the built-in 3-request sample) and export a verifiable RT-RECEIPT-v1 evidence bundle. Optional out_dir writes receipts.jsonl + manifest.json (confined to RATHOR_MCP_ALLOW_ROOT when set).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        requests: {
+          type: 'array',
+          description: 'Optional list of governance action requests. Defaults to built-in synthetic sample requests.',
+          items: { type: 'object' }
+        },
+        policy: { type: 'string', description: 'Built-in policy pack name. Default: default-governance.' },
+        out_dir: { type: 'string', description: 'Optional directory path to write receipts.jsonl and manifest.json.' }
+      },
+      additionalProperties: false
+    },
+    handler: function (args) {
+      args = checkArgs(args, ['requests', 'policy', 'out_dir'], []);
+      var pol = resolvePolicy(args.policy);
+      var reqs;
+      if (args.requests !== undefined) {
+        if (!Array.isArray(args.requests) || args.requests.length === 0) {
+          throw toolError('requests must be a non-empty array of governance request objects');
+        }
+        reqs = args.requests;
+      } else {
+        var data = JSON.parse(fs.readFileSync(FIXTURES, 'utf8'));
+        reqs = Array.isArray(data) ? data : data.requests;
+      }
+      var writtenDir = null;
+      if (args.out_dir !== undefined && args.out_dir !== null && args.out_dir !== '') {
+        writtenDir = guardPath(args.out_dir, 'out_dir', false);
+      }
+      var entries = reqs.map(function (r, idx) {
+        if (!isPlainObject(r)) throw toolError('requests[' + idx + '] must be a JSON object');
+        var rec = lib.evaluate(r, pol.policy);
+        return {
+          source: 'foundry-adapter',
+          receipt_id: rec.request_id || ('export-' + (idx + 1)),
+          timestamp_utc: '2026-12-26T00:00:00Z',
+          actor: String(r.actor || 'mcp-caller'),
+          action: String(r.action || 'evaluate'),
+          verdict: rec.decision,
+          policy_version: rec.policy_version,
+          reason_codes: rec.trace.filter(function (t) { return t.result !== 'PASS'; }).map(function (t) { return t.rule; }),
+          payload_sha256: rec.input_sha256,
+          engine_record: { decision_sha256: rec.decision_sha256, policy: pol.name }
+        };
+      });
+      var built = rathorVerify.buildRtReceiptBundle(entries, writtenDir);
+      var v = rathorVerify.verifyRtReceiptJsonl(built.receiptsText, built.manifest);
+      return {
+        ok: v.ok,
+        format: 'RT-RECEIPT-v1',
+        policy: pol.name,
+        policy_version: pol.policy.policy_version,
+        event_count: built.manifest.event_count,
+        head_hash: built.manifest.head_hash,
+        sources: built.manifest.sources,
+        manifest: built.manifest,
+        receipts_jsonl: built.receiptsText,
+        written_dir: writtenDir,
+        verified: v.ok,
+        note: HONESTY
+      };
+    }
+  },
+  {
+    name: 'council_review',
+    description: 'Run a deterministic offline council governance vote and admission check (admission block is final). Emits a verifiable RT-RECEIPT-v1 receipt.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        proposal_id: { type: 'string', description: 'Unique proposal identifier.' },
+        title: { type: 'string', description: 'Short proposal title.' },
+        risk_tier: { type: 'string', enum: ['low', 'medium', 'high', 'critical'], description: 'Proposal risk tier.' },
+        mercy_score: { type: 'number', description: 'Normalized mercy alignment score in [0.0, 1.0].' },
+        admission_blocked: { type: 'boolean', description: 'When true, Layer 0 admission block is final and forces BLOCK.' }
+      },
+      required: ['proposal_id', 'title', 'risk_tier', 'mercy_score'],
+      additionalProperties: false
+    },
+    handler: function (args) {
+      args = checkArgs(args, ['proposal_id', 'title', 'risk_tier', 'mercy_score', 'admission_blocked'], ['proposal_id', 'title', 'risk_tier', 'mercy_score']);
+      if (typeof args.proposal_id !== 'string' || !args.proposal_id.trim()) throw toolError('proposal_id must be a non-empty string');
+      if (typeof args.title !== 'string' || !args.title.trim()) throw toolError('title must be a non-empty string');
+      if (['low', 'medium', 'high', 'critical'].indexOf(args.risk_tier) === -1) throw toolError('risk_tier must be low, medium, high, or critical');
+      if (typeof args.mercy_score !== 'number' || Number.isNaN(args.mercy_score) || args.mercy_score < 0 || args.mercy_score > 1) {
+        throw toolError('mercy_score must be a number in [0, 1]');
+      }
+      var admissionBlocked = args.admission_blocked === true;
+      var thresholds = [
+        { seat: 'MercySteward', min_mercy: 0.65, max_risk: 'high' },
+        { seat: 'SafetySentinel', min_mercy: 0.70, max_risk: 'medium' },
+        { seat: 'LegalGuardian', min_mercy: 0.60, max_risk: 'high' },
+        { seat: 'AuditClerk', min_mercy: 0.55, max_risk: 'high' },
+        { seat: 'SystemsArchitect', min_mercy: 0.50, max_risk: 'high' }
+      ];
+      var riskRank = { low: 1, medium: 2, high: 3, critical: 4 };
+      var votes = thresholds.map(function (s) {
+        var approve = !admissionBlocked && args.mercy_score >= s.min_mercy && riskRank[args.risk_tier] <= riskRank[s.max_risk];
+        return { seat: s.seat, vote: approve ? 'APPROVE' : 'BLOCK' };
+      });
+      var approveCount = votes.filter(function (v) { return v.vote === 'APPROVE'; }).length;
+      var verdict;
+      var reasonCodes = [];
+      if (admissionBlocked || args.risk_tier === 'critical' || args.mercy_score < 0.5) {
+        verdict = 'BLOCK';
+        if (admissionBlocked) reasonCodes.push('ADMISSION_BLOCK_FINAL');
+        if (args.risk_tier === 'critical') reasonCodes.push('CRITICAL_RISK_TIER');
+        if (args.mercy_score < 0.5) reasonCodes.push('MERCY_BELOW_FLOOR');
+      } else if (approveCount >= 4) {
+        verdict = 'ADMIT';
+      } else {
+        verdict = 'REVIEW';
+        reasonCodes.push('QUORUM_BELOW_SUPERMAJORITY');
+      }
+      var built = rathorVerify.buildRtReceiptBundle([{
+        source: 'council',
+        receipt_id: 'council-' + args.proposal_id,
+        timestamp_utc: '2026-12-26T00:00:00Z',
+        actor: 'rathor-council',
+        action: 'council_review:' + args.proposal_id,
+        verdict: verdict,
+        policy_version: 'council-policy-1',
+        reason_codes: reasonCodes,
+        engine_record: {
+          proposal_id: args.proposal_id,
+          title: args.title,
+          risk_tier: args.risk_tier,
+          mercy_score: args.mercy_score,
+          admission_block_final: admissionBlocked,
+          approve_count: approveCount,
+          seat_count: votes.length,
+          votes: votes
+        }
+      }], null);
+      var receipt = JSON.parse(built.receiptsText.trim());
+      return {
+        ok: true,
+        proposal_id: args.proposal_id,
+        verdict: verdict,
+        admission_block_final: admissionBlocked,
+        approve_count: approveCount,
+        seat_count: votes.length,
+        votes: votes,
+        reason_codes: reasonCodes,
+        receipt: receipt,
+        head_hash: built.manifest.head_hash,
+        note: HONESTY
+      };
+    }
+  },
+  {
+    name: 'innovate_lock',
+    description: 'Run an offline INNOVATE-LOCK-1 packet check (base_ideas <= 40, Cap-of-3 seeds, claim-tier anchor gate, banned-overclaim precheck, name collision check, and recycler ledger summary).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project: { type: 'string', description: 'Project or volume identifier.' },
+        base_ideas: { type: 'array', items: { type: 'string' }, description: 'Up to 40 harvested base ideas.' },
+        seeds: {
+          type: 'array',
+          description: 'Up to 3 synthesized Cap-of-3 seeds ({ title, claim_tier, source_anchor?, summary? }).',
+          items: { type: 'object' }
+        },
+        names: { type: 'array', items: { type: 'string' }, description: 'Optional candidate names to screen.' }
+      },
+      required: ['project', 'base_ideas', 'seeds'],
+      additionalProperties: false
+    },
+    handler: function (args) {
+      args = checkArgs(args, ['project', 'base_ideas', 'seeds', 'names'], ['project', 'base_ideas', 'seeds']);
+      if (typeof args.project !== 'string' || !args.project.trim()) throw toolError('project must be a non-empty string');
+      if (!Array.isArray(args.base_ideas) || args.base_ideas.length === 0 || args.base_ideas.length > innovateLock.MAX_BASE_IDEAS) {
+        throw toolError('base_ideas must contain 1..' + innovateLock.MAX_BASE_IDEAS + ' items');
+      }
+      if (!Array.isArray(args.seeds) || args.seeds.length === 0 || args.seeds.length > 3) {
+        throw toolError('seeds must contain 1..3 Cap-of-3 items');
+      }
+      var BANNED = new RegExp('\\b(' + [['A','GI'],['A','SI'],['A','GSi'],['ONE ','Organism'],['sur','passing'],['Esa','check'],['Lean-','verified']].map(function (p) { return p.join(''); }).join('|') + ')\\b', 'i');
+      var failures = [];
+      var normalizedSeeds = args.seeds.map(function (s, idx) {
+        if (!isPlainObject(s)) throw toolError('seeds[' + idx + '] must be an object');
+        return {
+          rank: idx + 1,
+          title: String(s.title || ''),
+          claim_tier: String(s.claim_tier || 'idea'),
+          source_anchor: s.source_anchor || null,
+          summary: String(s.summary || '')
+        };
+      });
+      // Claim-tier gate + banned overclaim precheck
+      normalizedSeeds.forEach(function (s) {
+        if (!s.title.trim()) failures.push('seed #' + s.rank + ': empty title');
+        if (s.claim_tier === 'idea' && (!s.source_anchor || !String(s.source_anchor).trim())) {
+          failures.push('seed #' + s.rank + ': idea-tier seed missing cited source_anchor');
+        }
+        var combined = s.title + ' ' + s.summary;
+        if (BANNED.test(combined)) {
+          failures.push('seed #' + s.rank + ': contains banned overclaim marker');
+        }
+      });
+      var names = Array.isArray(args.names) ? args.names : [];
+      var seenNames = {};
+      names.forEach(function (n) {
+        var norm = String(n || '').trim().toLowerCase();
+        if (!norm) failures.push('name_screen: empty candidate name');
+        else if (seenNames[norm]) failures.push('name_screen: duplicate name ' + n);
+        else seenNames[norm] = true;
+      });
+      var carriedForward = Math.max(0, args.base_ideas.length - normalizedSeeds.length);
+      var packet = {
+        schema: innovateLock.PACKET_SCHEMA,
+        project: args.project.trim(),
+        base_idea_count: args.base_ideas.length,
+        seed_count: normalizedSeeds.length,
+        seeds: normalizedSeeds,
+        name_screen: { checked: names.length, passed: !failures.some(function (f) { return f.indexOf('name_screen:') === 0; }) },
+        recycler_summary: { carried_forward_count: carriedForward },
+        passed: failures.length === 0,
+        failures: failures
+      };
+      packet.packet_sha256 = rathorVerify.sha256(rathorVerify.canonical(packet));
+      return {
+        ok: packet.passed,
+        packet: packet,
+        note: HONESTY
+      };
     }
   }
 ];

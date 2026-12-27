@@ -35,8 +35,8 @@ echo ""
 run_check "Rust workspace tests (cargo test --workspace --locked)" \
   cargo test --workspace --locked
 
-run_check "Rust workspace clippy (cargo clippy --workspace --all-targets --locked)" \
-  cargo clippy --workspace --all-targets --locked
+run_check "Rust workspace clippy -D warnings (cargo clippy --workspace --all-targets --locked -- -D warnings)" \
+  cargo clippy --workspace --all-targets --locked -- -D warnings
 
 run_check "Rust governed tool-call demo + RT-RECEIPT-v1 chain verification" \
   bash -c "cargo run -q -p mercy-demo-harness -- scenario --auto --trail '$TMP_DIR/verify-trail.jsonl' --receipts '$TMP_DIR/verify-trail.receipts.jsonl' && node tools/rathor-cli/cli.js verify '$TMP_DIR/verify-trail.receipts.jsonl'"
@@ -58,6 +58,22 @@ run_check "MCP server & drop-in kits test suites" \
 
 run_check "Undeployed Sandbox API Worker (workers/api/ Vitest)" \
   bash -c 'if [ ! -d workers/api/node_modules ]; then npm --prefix workers/api ci; fi && npm --prefix workers/api test'
+
+
+run_check "Wave C — Adapter SDK (policy lint/test + 3 offline sample adapters)" \
+  node tests/adapter-sdk-1.test.js
+
+run_check "Wave C — Benchmark & N=10 determinism harness" \
+  node tests/bench-determinism-1.test.js
+
+run_check "Wave C — Fuzz & mutation regression harness" \
+  node tests/fuzz-regression-1.test.js
+
+run_check "Wave C — Offline CycloneDX 1.5 SBOM & lockfile audit" \
+  bash -c 'node tools/sbom/generate-sbom.js --check && node tests/sbom-generator-1.test.js'
+
+run_check "Wave C — Signed provenance & caller-held Ed25519 key lifecycle" \
+  node tests/provenance-and-key-lifecycle-1.test.js
 
 run_check "Claim-discipline & secrets sweep + unit tests" \
   bash -c 'node scripts/claim-and-secrets-sweep.js && node tests/claim-and-secrets-sweep-1.test.js'

@@ -196,7 +196,100 @@ function receiptSignedPayload(manifest, receiptsText) {
   return Buffer.from(canonical(manifest) + '\n' + receiptsText, 'utf8');
 }
 
-function signRtReceiptBundle(dir, privateKeyPath) {
+const RT_KEYRING_SCHEMA = 'RT-KEYRING-v1';
+
+function parseIsoMs(iso, label) {
+  if (iso === undefined || iso === null) return null;
+  if (typeof iso !== 'string' || !iso.trim()) throw new Error(label + ' must be an ISO-8601 UTC string');
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) throw new Error('invalid ' + label + ': ' + iso);
+  return ms;
+}
+
+function loadKeyring(keyringPathOrObj) {
+  if (!keyringPathOrObj) return null;
+  const doc = typeof keyringPathOrObj === 'string'
+    ? JSON.parse(fs.readFileSync(keyringPathOrObj, 'utf8'))
+    : keyringPathOrObj;
+  if (!doc || typeof doc !== 'object' || doc.schema !== RT_KEYRING_SCHEMA || !Array.isArray(doc.keys)) {
+    throw new Error('invalid keyring: expected schema ' + RT_KEYRING_SCHEMA + ' with keys array');
+  }
+  return doc;
+}
+
+function verifyKeyLifecycle(sigDoc, options) {
+  const opts = options || {};
+  const asOfMs = opts.asOfUtc ? parseIsoMs(opts.asOfUtc, 'asOfUtc') : Date.now();
+  const keyring = opts.keyring ? loadKeyring(opts.keyring) : (opts.keyringPath ? loadKeyring(opts.keyringPath) : null);
+
+  let matchedEntry = null;
+  if (keyring) {
+    if (sigDoc.key_id) {
+      matchedEntry = keyring.keys.find((k) => k.key_id === sigDoc.key_id) || null;
+      if (!matchedEntry) {
+        return { ok: false, error: 'key_id not found in keyring: ' + sigDoc.key_id };
+      }
+    } else if (sigDoc.public_key_sha256) {
+      matchedEntry = keyring.keys.find((k) => k.public_key_sha256 === sigDoc.public_key_sha256) || null;
+      if (!matchedEntry) {
+        return { ok: false, error: 'public_key_sha256 not found in keyring' };
+      }
+    } else {
+      return { ok: false, error: 'signature missing key_id and public_key_sha256 for keyring lookup' };
+    }
+
+    if (matchedEntry.status === 'revoked') {
+      return { ok: false, error: 'key ' + matchedEntry.key_id + ' is revoked' };
+    }
+    if (matchedEntry.revoked_at_utc) {
+      const revMs = parseIsoMs(matchedEntry.revoked_at_utc, 'revoked_at_utc');
+      if (asOfMs >= revMs) {
+        return { ok: false, error: 'key ' + matchedEntry.key_id + ' revoked at ' + matchedEntry.revoked_at_utc };
+      }
+    }
+    if (matchedEntry.public_key_pem && sigDoc.public_key_sha256) {
+      if (sha256(matchedEntry.public_key_pem) !== sigDoc.public_key_sha256) {
+        return { ok: false, error: 'keyring public key fingerprint mismatch for ' + matchedEntry.key_id };
+      }
+    }
+    if (matchedEntry.public_key_sha256 && sigDoc.public_key_sha256 && matchedEntry.public_key_sha256 !== sigDoc.public_key_sha256) {
+      return { ok: false, error: 'keyring public_key_sha256 mismatch for ' + matchedEntry.key_id };
+    }
+    if (sigDoc.rotated_from && matchedEntry.rotated_from && sigDoc.rotated_from !== matchedEntry.rotated_from) {
+      return { ok: false, error: 'rotated_from mismatch between signature and keyring for ' + matchedEntry.key_id };
+    }
+    const predecessorId = sigDoc.rotated_from || matchedEntry.rotated_from;
+    if (predecessorId && !keyring.keys.some((k) => k.key_id === predecessorId)) {
+      return { ok: false, error: 'rotated_from predecessor key not found in keyring: ' + predecessorId };
+    }
+  }
+
+  const notBeforeIso = (matchedEntry && matchedEntry.not_before_utc) || sigDoc.not_before_utc || null;
+  const expiresIso = (matchedEntry && matchedEntry.expires_at_utc) || sigDoc.expires_at_utc || null;
+  if (notBeforeIso) {
+    const nbMs = parseIsoMs(notBeforeIso, 'not_before_utc');
+    if (asOfMs < nbMs) {
+      return { ok: false, error: 'key not yet valid (not_before_utc ' + notBeforeIso + ')' };
+    }
+  }
+  if (expiresIso) {
+    const expMs = parseIsoMs(expiresIso, 'expires_at_utc');
+    if (asOfMs > expMs) {
+      return { ok: false, error: 'key expired (expires_at_utc ' + expiresIso + ')' };
+    }
+  }
+  return {
+    ok: true,
+    error: null,
+    key_id: (matchedEntry && matchedEntry.key_id) || sigDoc.key_id || null,
+    rotated_from: (matchedEntry && matchedEntry.rotated_from) || sigDoc.rotated_from || null,
+    status: (matchedEntry && matchedEntry.status) || 'unpinned',
+    public_key_pem: (matchedEntry && matchedEntry.public_key_pem) || null,
+  };
+}
+
+function signRtReceiptBundle(dir, privateKeyPath, meta) {
+  const m = meta || {};
   const manifestPath = path.join(dir, 'manifest.json');
   const receiptsPath = path.join(dir, 'receipts.jsonl');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -214,6 +307,11 @@ function signRtReceiptBundle(dir, privateKeyPath) {
     public_key_pem: pubPem,
     signature_base64: sig,
   };
+  if (m.key_id) sigDoc.key_id = m.key_id;
+  if (m.rotated_from) sigDoc.rotated_from = m.rotated_from;
+  if (m.not_before_utc) sigDoc.not_before_utc = m.not_before_utc;
+  if (m.expires_at_utc) sigDoc.expires_at_utc = m.expires_at_utc;
+  if (m.signed_at_utc) sigDoc.signed_at_utc = m.signed_at_utc;
   fs.writeFileSync(path.join(dir, 'signature.json'), JSON.stringify(sigDoc, null, 2) + '\n', 'utf8');
   return sigDoc;
 }
@@ -232,7 +330,11 @@ function verifyRtReceiptSignature(dir, manifest, receiptsText, options) {
     if (sigDoc.algorithm !== 'Ed25519' || typeof sigDoc.signature_base64 !== 'string') {
       return { checked: true, valid: false, error: 'invalid signature.json format' };
     }
-    let pubPem = sigDoc.public_key_pem;
+    const lifecycle = verifyKeyLifecycle(sigDoc, options);
+    if (!lifecycle.ok) {
+      return { checked: true, valid: false, error: lifecycle.error, key_id: sigDoc.key_id || null };
+    }
+    let pubPem = lifecycle.public_key_pem || sigDoc.public_key_pem;
     if (options && options.publicKeyPath) {
       pubPem = fs.readFileSync(options.publicKeyPath, 'utf8');
       if (sigDoc.public_key_sha256 && sha256(pubPem) !== sigDoc.public_key_sha256) {
@@ -249,7 +351,14 @@ function verifyRtReceiptSignature(dir, manifest, receiptsText, options) {
       pubKey,
       Buffer.from(sigDoc.signature_base64, 'base64')
     );
-    return { checked: true, valid: ok, error: ok ? null : 'Ed25519 signature verification failed' };
+    return {
+      checked: true,
+      valid: ok,
+      key_id: lifecycle.key_id,
+      rotated_from: lifecycle.rotated_from,
+      key_status: lifecycle.status,
+      error: ok ? null : 'Ed25519 signature verification failed',
+    };
   } catch (e) {
     return { checked: true, valid: false, error: 'signature check error: ' + e.message };
   }
@@ -386,7 +495,7 @@ function buildRtReceiptBundle(entries, outDir, options) {
     fs.writeFileSync(path.join(outDir, 'receipts.jsonl'), receiptsText, 'utf8');
     fs.writeFileSync(path.join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
     if (opts.privateKeyPath) {
-      signRtReceiptBundle(outDir, opts.privateKeyPath);
+      signRtReceiptBundle(outDir, opts.privateKeyPath, opts.signatureMeta);
     }
   }
   return { receiptsText, manifest };
@@ -394,6 +503,9 @@ function buildRtReceiptBundle(entries, outDir, options) {
 
 module.exports = {
   RT_RECEIPT_SCHEMA,
+  RT_KEYRING_SCHEMA,
+  loadKeyring,
+  verifyKeyLifecycle,
   RT_EVIDENCE_SCHEMA,
   GENESIS_HASH,
   canonical,

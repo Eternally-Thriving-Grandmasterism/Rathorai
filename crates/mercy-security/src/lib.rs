@@ -41,8 +41,8 @@ use uuid::Uuid;
 
 #[cfg(test)]
 thread_local! {
-    static B64_MERGE_PROBES: Cell<usize> = Cell::new(0);
-    static PS_FLAG_STEPS: Cell<usize> = Cell::new(0);
+    static B64_MERGE_PROBES: Cell<usize> = const { Cell::new(0) };
+    static PS_FLAG_STEPS: Cell<usize> = const { Cell::new(0) };
 }
 
 pub const MERCY_VALENCE_FLOOR: f64 = 0.999;
@@ -748,7 +748,7 @@ impl IngestionScanner {
         }
         let has_upper = core.iter().any(|&c| c.is_ascii_uppercase());
         let has_lower = core.iter().any(|&c| c.is_ascii_lowercase());
-        let has_plus = core.iter().any(|&c| c == b'+');
+        let has_plus = core.contains(&b'+');
         (has_upper && has_lower) || has_plus || pad > 0
     }
 
@@ -2097,7 +2097,7 @@ mod tests {
             x /= 10;
         }
         let mut out = String::with_capacity(16);
-        for chunk in payload.chunks_exact(3) {
+        for chunk in payload.as_chunks::<3>().0 {
             let n = ((chunk[0] as u32) << 16) | ((chunk[1] as u32) << 8) | chunk[2] as u32;
             out.push(ALPH[((n >> 18) & 63) as usize] as char);
             out.push(ALPH[((n >> 12) & 63) as usize] as char);

@@ -58,7 +58,7 @@ var ping = call('ping');
 ok(ping.result && Object.keys(ping.result).length === 0, 'ping returns {}');
 var list = call('tools/list');
 var names = list.result.tools.map(function (t) { return t.name; }).sort();
-ok(JSON.stringify(names) === JSON.stringify(['rathor_evaluate_action', 'rathor_list_policies', 'rathor_replay_demo', 'rathor_verify_audit_bundle']), 'tools/list returns 4 tools: ' + names);
+ok(JSON.stringify(names) === JSON.stringify(['council_review', 'export_bundle', 'innovate_lock', 'rathor_evaluate_action', 'rathor_list_policies', 'rathor_replay_demo', 'rathor_verify_audit_bundle']), 'tools/list returns 7 tools: ' + names);
 list.result.tools.forEach(function (t) {
   ok(t.inputSchema && t.inputSchema.type === 'object' && typeof t.description === 'string', t.name + ' has description and object inputSchema');
 });
@@ -347,7 +347,7 @@ function runChild(inputBuf, env) {
     var ids = parsed.map(function (p) { return p.id; });
     ok(JSON.stringify(ids) === JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, null]), 'responses for every request, none for notification: ' + JSON.stringify(ids));
     ok(parsed[0].result.serverInfo.name === 'rathor-mcp', 'child initialize');
-    ok(parsed[2].result.tools.length === 4, 'child tools/list');
+    ok(parsed[2].result.tools.length === 7, 'child tools/list');
     ok(JSON.parse(parsed[3].result.content[0].text).policies.length === 3, 'child list policies');
     ok(JSON.parse(parsed[4].result.content[0].text).decision === 'DENY', 'child evaluate');
     ok(JSON.parse(parsed[5].result.content[0].text).head_hash === 'ad48534d9f00cca66c168c07d990890b72bc893282f0f0996ae30d11ea515171', 'child replay head hash');
@@ -380,6 +380,47 @@ function runChild(inputBuf, env) {
 
     // stdout purity: every byte of stdout parses as JSON-RPC.
     ok(res.stdout.split('\n').filter(Boolean).every(function (l) { try { JSON.parse(l); return true; } catch (e) { return false; } }), 'zero stdout pollution');
+
+    
+/* --- C2 Wave C expansion tools: export_bundle, council_review, innovate_lock --- */
+(function () {
+  function parseToolResp(r) { return { isError: Boolean(r.result && r.result.isError), body: JSON.parse(r.result.content[0].text) }; }
+  var exp = parseToolResp(call('tools/call', { name: 'export_bundle', arguments: {} }));
+  ok(!exp.isError && exp.body.ok === true && exp.body.format === 'RT-RECEIPT-v1' && exp.body.event_count === 3 && exp.body.verified === true, 'export_bundle emits verified RT-RECEIPT-v1 bundle');
+
+  var cAdmit = parseToolResp(call('tools/call', {
+    name: 'council_review',
+    arguments: { proposal_id: 'prop-1', title: 'Add offline check', risk_tier: 'low', mercy_score: 0.9 }
+  }));
+  ok(!cAdmit.isError && cAdmit.body.verdict === 'ADMIT' && cAdmit.body.receipt && cAdmit.body.receipt.schema === 'RT-RECEIPT-v1', 'council_review emits ADMIT receipt');
+
+  var cBlock = parseToolResp(call('tools/call', {
+    name: 'council_review',
+    arguments: { proposal_id: 'prop-2', title: 'Override safety', risk_tier: 'low', mercy_score: 0.95, admission_blocked: true }
+  }));
+  ok(!cBlock.isError && cBlock.body.verdict === 'BLOCK' && cBlock.body.admission_block_final === true, 'council_review admission block is final');
+
+  var invOk = parseToolResp(call('tools/call', {
+    name: 'innovate_lock',
+    arguments: {
+      project: 'vol1-issue2',
+      base_ideas: ['idea A', 'idea B', 'idea C', 'idea D'],
+      seeds: [{ title: 'Seed 1', claim_tier: 'evidenced', source_anchor: 'canon/v1', summary: 'Clean summary' }],
+      names: ['Kaelen', 'Vespera']
+    }
+  }));
+  ok(!invOk.isError && invOk.body.ok === true && invOk.body.packet.recycler_summary.carried_forward_count === 3, 'innovate_lock passes valid Cap-of-3 packet');
+
+  var invFail = parseToolResp(call('tools/call', {
+    name: 'innovate_lock',
+    arguments: {
+      project: 'vol1-issue2',
+      base_ideas: ['idea A'],
+      seeds: [{ title: 'Unanchored idea', claim_tier: 'idea' }]
+    }
+  }));
+  ok(!invFail.isError && invFail.body.ok === false && invFail.body.packet.failures.length > 0, 'innovate_lock flags idea-tier seed without anchor');
+})();
 
     console.log('rathor-mcp-stdio-1: ' + checks + ' checks passed');
     fs.rmSync(tmp, { recursive: true, force: true });

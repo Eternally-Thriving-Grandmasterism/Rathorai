@@ -1,0 +1,14 @@
+[
+  "",
+  "{",
+  "[]",
+  "null",
+  "12345",
+  "\"string\"",
+  "{}",
+  "{\"policy_pack_format\":\"rathor-policy-pack-1\",\"name\":\"../etc/passwd\"}",
+  "{\"policy_pack_format\":\"rathor-policy-pack-1\",\"name\":\"ok\",\"policy_version\":\"1\",\"prohibited_actions\":[123,null],\"residency\":{\"allowed_jurisdictions\":[],\"outside_result\":\"ALLOW\"},\"approval\":{\"impacts_requiring_approval\":[\"extreme\"]}}",
+  "{\"policy_pack_format\":\"rathor-policy-pack-1\",\"name\":\"dup\",\"policy_version\":\"1\",\"prohibited_actions\":[\"x\",\"x\"],\"residency\":{\"allowed_jurisdictions\":[\"CA\",\"CA\"],\"outside_result\":\"REVIEW\"},\"approval\":{\"impacts_requiring_approval\":[\"high\",\"high\"]},\"rule_ids\":[\"r1\",\"r1\"]}",
+  "{\"__proto__\":{\"polluted\":true},\"policy_pack_format\":\"rathor-policy-pack-1\"}",
+  "{\"policy_pack_format\":\"rathor-policy-pack-1\",\"name\":\"uni\\u0000code\"}"
+]

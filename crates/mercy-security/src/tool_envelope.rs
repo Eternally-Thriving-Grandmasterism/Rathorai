@@ -13,7 +13,7 @@ use super::{IngestionScanner, IngestionThreat, ScanFinding, MAX_SCAN_BYTES};
 
 #[cfg(test)]
 thread_local! {
-    static ENVELOPE_LEAF_BYTES: Cell<usize> = Cell::new(0);
+    static ENVELOPE_LEAF_BYTES: Cell<usize> = const { Cell::new(0) };
 }
 
 const SIDE_EFFECT_VERBS: &[&str] = &[
@@ -175,7 +175,7 @@ fn signal_name(name: &str) -> String {
 fn is_side_effect_name(name: &str) -> bool {
     let mut seg = String::new();
     let mut hit = false;
-    let check = |s: &str| SIDE_EFFECT_VERBS.iter().any(|v| *v == s);
+    let check = |s: &str| SIDE_EFFECT_VERBS.contains(&s);
     for c in name.chars() {
         if c.is_ascii_alphanumeric() {
             seg.push(c.to_ascii_lowercase());
@@ -487,11 +487,10 @@ fn walk(
                 }
             }
         }
-        Value::String(s) => {
-            if ctx.wants_text() {
+        Value::String(s)
+            if ctx.wants_text() => {
                 consider_string(s, ctx, bag, truncated, budget);
             }
-        }
         _ => {}
     }
 }

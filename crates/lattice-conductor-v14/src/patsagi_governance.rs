@@ -35,7 +35,7 @@ impl PatsagiCouncilSimulator {
     }
 
     /// Mercy-focused council review
-    pub fn review_as_mercy_council(request: &PatsagiReviewRequest, risk: Option<&GovernanceRiskReport>) -> PatsagiDecision {
+    pub fn review_as_mercy_council(_request: &PatsagiReviewRequest, risk: Option<&GovernanceRiskReport>) -> PatsagiDecision {
         if let Some(r) = risk {
             if r.risk_score > 0.82 {
                 return PatsagiDecision::RequiresSelfEvolution { priority: 2 };
@@ -45,7 +45,7 @@ impl PatsagiCouncilSimulator {
     }
 
     /// Truth-focused council review
-    pub fn review_as_truth_council(request: &PatsagiReviewRequest, risk: Option<&GovernanceRiskReport>) -> PatsagiDecision {
+    pub fn review_as_truth_council(_request: &PatsagiReviewRequest, risk: Option<&GovernanceRiskReport>) -> PatsagiDecision {
         if let Some(r) = risk {
             if r.max_banzhaf > 0.65 {
                 return PatsagiDecision::RequiresSelfEvolution { priority: 3 };
@@ -55,7 +55,7 @@ impl PatsagiCouncilSimulator {
     }
 
     /// Council #13 (Supreme Architect) - strictest review
-    pub fn review_as_council_13(request: &PatsagiReviewRequest, risk: Option<&GovernanceRiskReport>) -> PatsagiDecision {
+    pub fn review_as_council_13(_request: &PatsagiReviewRequest, risk: Option<&GovernanceRiskReport>) -> PatsagiDecision {
         if let Some(r) = risk {
             if r.max_banzhaf > 0.60 || r.risk_score > 0.70 {
                 return PatsagiDecision::RequiresSelfEvolution { priority: 4 };

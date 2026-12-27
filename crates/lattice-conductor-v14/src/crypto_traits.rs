@@ -31,11 +31,10 @@ pub trait AuthenticatedEncryption {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    
 
     #[test]
     fn crypto_traits_are_defined() {
-        // Compilation of this test confirms the traits exist and are well-formed
-        assert!(true);
+        // Compilation of this test confirms the traits exist and are well-formed.
     }
 }

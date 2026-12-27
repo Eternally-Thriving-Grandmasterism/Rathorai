@@ -129,8 +129,8 @@ fn main() {
     drifted.reschedule_tikhonov(0.0);
     let p_exact = drifted.projector_matrix_exact();
     let p_tik = drifted.projector_matrix_tikhonov(drifted.tikhonov_lambda.max(1e-6));
-    let exact_sym = (&p_exact - p_exact.transpose()).norm();
-    let tik_sym = (&p_tik - p_tik.transpose()).norm();
+    let exact_sym = (p_exact - p_exact.transpose()).norm();
+    let tik_sym = (p_tik - p_tik.transpose()).norm();
     let exact_finite = p_exact.iter().all(|x| x.is_finite());
     let tik_finite = p_tik.iter().all(|x| x.is_finite());
     println!("\n  Tikhonov vs exact on drifted frame:");

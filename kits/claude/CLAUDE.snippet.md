@@ -12,3 +12,6 @@ When the `rathor` stdio MCP server is connected, use its tools as follows:
 The server is read-only on your files (`rathor_replay_demo` creates and deletes a temporary bundle directory). Never ask for, read or paste private signing keys; operators hold their own Ed25519 keys. Results are local governance evaluation and audit verification only, not legal, regulatory or compliance certification.
 
 Claude is a trademark of Anthropic, PBC, and Model Context Protocol is a trademark of its respective owners. This snippet is an independent compatibility template and is not affiliated with, endorsed by, or partnered with Anthropic, PBC.
+- `export_bundle` — evaluate requests and export a verifiable `RT-RECEIPT-v1` evidence bundle.
+- `council_review` — run a deterministic offline council vote and admission check (admission block is final).
+- `innovate_lock` — run an offline `INNOVATE-LOCK-1` Cap-of-3 packet check.

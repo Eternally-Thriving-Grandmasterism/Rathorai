@@ -269,7 +269,7 @@ impl DistributedMercyMesh {
     pub fn verify_unified_core_health(&self) -> bool {
         self.organisms
             .get(&self.unified_core_id)
-            .map_or(false, |c| c.cosmic_loop_ready && c.mercy_alignment > 0.95)
+            .is_some_and(|c| c.cosmic_loop_ready && c.mercy_alignment > 0.95)
     }
 
     fn log_audit(

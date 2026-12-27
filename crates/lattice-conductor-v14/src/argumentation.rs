@@ -517,7 +517,7 @@ impl ArgumentGraph {
 
         for def in &self.defeaters {
             if def.target_claim_id == claim_id {
-                let mut reason = if def.reason.is_empty() {
+                let reason = if def.reason.is_empty() {
                     format!("Weakened by defeater from {} (strength {:.2})", def.source_claim_id, def.strength)
                 } else {
                     def.reason.clone()
@@ -652,11 +652,10 @@ impl ArgumentGraph {
                     break;
                 }
             }
-            if !extended {
-                if !results.iter().any(|r| r == &current) {
+            if !extended
+                && !results.iter().any(|r| r == &current) {
                     results.push(current);
                 }
-            }
         }
         results
     }

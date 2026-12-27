@@ -114,10 +114,9 @@ impl SoftFeedbackBridge {
         self.lattice.global_tick += 1;
 
         let decay = a * 0.25;
-        let n = self.lattice.zones.len();
-        for i in 0..n {
+        for (i, zone) in self.lattice.zones.iter_mut().enumerate() {
             if i != z {
-                self.lattice.zones[i].decay_stress(decay);
+                zone.decay_stress(decay);
             }
         }
 

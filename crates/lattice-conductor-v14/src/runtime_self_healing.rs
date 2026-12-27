@@ -121,6 +121,12 @@ impl CouncilTaskGraph {
     }
 }
 
+impl Default for CouncilTaskGraph {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 // =============================================================================
 // Watchdog Timeout Logic (v14.15.4)
 // =============================================================================
@@ -346,7 +352,7 @@ impl RuntimeSelfHealingEngine {
                         last_healthy.store(now, Ordering::SeqCst);
 
                         if let Ok(arb) = arbitration.lock() {
-                            let _ = arb.enforce_cosmic_loop_activation();
+                            arb.enforce_cosmic_loop_activation();
                             let _ = arb.protect_cosmic_loop_identity();
                         }
                     }

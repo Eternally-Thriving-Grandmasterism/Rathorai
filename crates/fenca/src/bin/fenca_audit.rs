@@ -22,7 +22,7 @@ fn block_on<F: std::future::Future>(future: F) -> F::Output {
     static VTABLE: RawWakerVTable = RawWakerVTable::new(clone, noop, noop, noop);
     let waker = unsafe { Waker::from_raw(RawWaker::new(std::ptr::null(), &VTABLE)) };
     let mut cx = Context::from_waker(&waker);
-    let mut future = Box::pin(future);
+    let mut future = std::pin::pin!(future);
     match future.as_mut().poll(&mut cx) {
         Poll::Ready(output) => output,
         Poll::Pending => panic!("fenca audit future must be ready without waiting"),

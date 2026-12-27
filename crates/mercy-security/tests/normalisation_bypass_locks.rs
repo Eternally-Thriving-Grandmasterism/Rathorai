@@ -492,7 +492,7 @@ fn languages_json_admits() {
         admit.is_ok(),
         "multilingual language catalog JSON with subdivision flags must ADMIT: {admit:?}"
     );
-    let scan = IngestionScanner::scan_text(&text);
+    let scan = IngestionScanner::scan_text(text);
     assert!(
         scan.findings.iter().all(|f| f.signal != "unicode_tag_run"),
         "{:?}",

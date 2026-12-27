@@ -87,19 +87,19 @@ impl LivingMercyBasis {
     }
     pub fn projector_matrix_exact(&self) -> AmbientMatrix {
         let et = self.e.transpose();
-        let gram: MercyGram = et * &self.e;
+        let gram: MercyGram = et * self.e;
         match gram.try_inverse() {
-            Some(ginv) => &self.e * ginv * et,
-            None => &self.e * et,
+            Some(ginv) => self.e * ginv * et,
+            None => self.e * et,
         }
     }
     pub fn projector_matrix_tikhonov(&self, lambda: f64) -> AmbientMatrix {
         let et = self.e.transpose();
-        let gram: MercyGram = et * &self.e;
+        let gram: MercyGram = et * self.e;
         let lam = lambda.max(0.0);
         let damped = gram + MercyGram::identity() * lam;
         match damped.try_inverse() {
-            Some(ginv) => &self.e * ginv * et,
+            Some(ginv) => self.e * ginv * et,
             None => self.projector_matrix_exact(),
         }
     }
@@ -123,15 +123,15 @@ impl MercyProjector {
     pub fn orthogonal_component(&self, g: &AmbientVector) -> AmbientVector { g - self.project(g) }
     pub fn verify_idempotence(&self, tol: f64) -> bool {
         let p = self.basis.projector_matrix();
-        (&p * &p - &p).norm() < tol
+        (p * p - p).norm() < tol
     }
     pub fn verify_symmetry(&self, tol: f64) -> bool {
         let p = self.basis.projector_matrix();
-        (&p - p.transpose()).norm() < tol
+        (p - p.transpose()).norm() < tol
     }
     pub fn verify_symmetric_psd(&self, tol: f64) -> bool {
         let p = self.basis.projector_matrix();
-        if (&p - p.transpose()).norm() >= tol { return false; }
+        if (p - p.transpose()).norm() >= tol { return false; }
         let eig = nalgebra::SymmetricEigen::new((p + p.transpose()) * 0.5);
         eig.eigenvalues.iter().all(|ev| *ev >= -tol)
     }
@@ -176,7 +176,7 @@ impl ModifiedGramSchmidt {
                 for i in 0..AMBIENT_DIM { e[(i, k)] /= norm; }
             }
         }
-        let gram: MercyGram = e.transpose() * &e;
+        let gram: MercyGram = e.transpose() * e;
         (e, (gram - MercyGram::identity()).norm())
     }
     pub fn purify(basis: &mut LivingMercyBasis) -> f64 {

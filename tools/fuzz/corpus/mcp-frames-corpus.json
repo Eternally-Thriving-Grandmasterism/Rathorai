@@ -1,0 +1,38 @@
+[
+  {
+    "name": "empty_line",
+    "raw": "\n"
+  },
+  {
+    "name": "malformed_json",
+    "raw": "{not valid json}\n"
+  },
+  {
+    "name": "null_byte_in_json",
+    "raw": "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"pi\\u0000ng\"}\n"
+  },
+  {
+    "name": "primitive_number",
+    "raw": "42\n"
+  },
+  {
+    "name": "array_batch_invalid",
+    "raw": "[1,2,3]\n"
+  },
+  {
+    "name": "unknown_method",
+    "raw": "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"no_such_method\"}\n"
+  },
+  {
+    "name": "missing_params_tool",
+    "raw": "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\"}\n"
+  },
+  {
+    "name": "split_partial_frame",
+    "chunks": [
+      "{\"jsonrpc\":\"2.0\",",
+      "\"id\":4,\"method\":",
+      "\"ping\"}\n"
+    ]
+  }
+]

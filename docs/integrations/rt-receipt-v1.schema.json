@@ -93,6 +93,30 @@
     },
     "engine_record": {
       "type": "object"
+    },
+    "key_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional caller-held Ed25519 key identifier associated with bundle signing / rotation."
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional caller-held key lifecycle / provenance metadata.",
+      "properties": {
+        "key_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rotated_from": {
+          "type": "string",
+          "minLength": 1
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
     }
   }
 }

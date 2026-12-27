@@ -65,6 +65,7 @@ impl LatticeConductorEnhancements {
         }
     }
 
+    #[allow(clippy::type_complexity)]
     pub fn evaluate_patsagi_coalition(
         participants: Vec<String>,
         coalition_value_fn: impl Fn(&HashSet<String>) -> f64 + Send + Sync + 'static,
@@ -134,7 +135,7 @@ impl LatticeConductorEnhancements {
         shapley.iter().map(|(_, v)| (v - mean).powi(2)).sum::<f64>() / shapley.len() as f64
     }
 
-    pub fn apply_patsagi_decision(mesh: &mut DistributedMercyMesh, decision: &PatsagiDecision) -> String {
+    pub fn apply_patsagi_decision(_mesh: &mut DistributedMercyMesh, decision: &PatsagiDecision) -> String {
         match decision {
             PatsagiDecision::Approved { confidence } => format!("Approved ({:.2})", confidence),
             PatsagiDecision::RequiresSelfEvolution { priority } => format!("Self-evolution (priority {})", priority),

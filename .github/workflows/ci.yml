@@ -11,17 +11,17 @@ permissions:
 
 jobs:
   rust-workspace:
-    name: Rust workspace (test + clippy)
+    name: Rust workspace (test + clippy -D warnings)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy
+          components: clippy, rustfmt
       - name: Cargo test (locked, zero skipped members)
         run: cargo test --workspace --locked
-      - name: Cargo clippy (locked, all targets)
-        run: cargo clippy --workspace --all-targets --locked
+      - name: Cargo clippy (locked, all targets, -D warnings)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - uses: actions/setup-node@v7
         with:
           node-version: "22"
@@ -38,9 +38,12 @@ jobs:
           cargo build --workspace --bins --locked
           node tests/rathor-verify-receipt-v1.test.js
           node tests/innovate-lock-1.test.js
+      - name: Wave C benchmark report (non-blocking)
+        continue-on-error: true
+        run: node tools/bench/run-bench.js --with-rust --out /tmp/rathorai-bench-report.json
 
   node-tools-and-kits:
-    name: Node tools (foundry-adapter + Demo 4 + rathor-mcp + kits)
+    name: Node tools (adapters + MCP + fuzz + SBOM + provenance)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -61,6 +64,14 @@ jobs:
           node tools/rathor-mcp/test.js
           node tests/rathor-mcp-stdio-1.test.js
           node tests/rathor-dropin-kits-1.test.js
+      - name: Wave C — Adapter SDK, determinism, fuzz, SBOM & provenance suites
+        run: |
+          node tests/adapter-sdk-1.test.js
+          node tests/bench-determinism-1.test.js
+          node tests/fuzz-regression-1.test.js
+          node tools/sbom/generate-sbom.js --out /tmp/rathorai-sbom.cdx.json
+          node tests/sbom-generator-1.test.js
+          node tests/provenance-and-key-lifecycle-1.test.js
       - name: Claim-discipline & secrets sweep unit tests
         run: node tests/claim-and-secrets-sweep-1.test.js
 
