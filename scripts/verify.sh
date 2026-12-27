@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# RATHOR.AI™ Full Offline Verification Suite
+# © 2026 Autonomicity Games Inc. | Author: Sherif (AlphaProMega) Botros
+set -uo pipefail
+
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO_ROOT"
+
+TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/rathor-verify-XXXXXX")"
+trap 'rm -rf "$TMP_DIR"' EXIT
+
+RESULTS=()
+PASS_COUNT=0
+FAIL_COUNT=0
+
+run_check() {
+  local label="$1"
+  shift
+  echo ">>> [VERIFY] $label"
+  if "$@"; then
+    RESULTS+=("PASS  | $label")
+    PASS_COUNT=$((PASS_COUNT + 1))
+  else
+    RESULTS+=("FAIL  | $label")
+    FAIL_COUNT=$((FAIL_COUNT + 1))
+  fi
+  echo ""
+}
+
+echo "========================================================================"
+echo "  RATHOR.AI™ — Full Verification Suite (Offline)"
+echo "========================================================================"
+echo ""
+
+run_check "Rust workspace tests (cargo test --workspace --locked)" \
+  cargo test --workspace --locked
+
+run_check "Rust workspace clippy (cargo clippy --workspace --all-targets --locked)" \
+  cargo clippy --workspace --all-targets --locked
+
+run_check "Rust 12-step governed tool-call demo" \
+  cargo run -q -p mercy-demo-harness -- scenario --auto --trail "$TMP_DIR/verify-trail.jsonl"
+
+run_check "Foundry adapter replay & Demo 4 (live Rust trail)" \
+  bash -c "node tools/foundry-adapter/cli.js replay && node tools/foundry-adapter/cli.js demo4 --trail '$TMP_DIR/verify-trail.jsonl'"
+
+run_check "Node tool, policy, Ed25519 & Demo 4 test suites" \
+  bash -c 'node tests/foundry-adapter-cli-1.test.js && node tests/foundry-adapter-policy-ed25519-1.test.js && node tests/demo4-unified-trail-1.test.js'
+
+run_check "MCP server & drop-in kits test suites" \
+  bash -c 'node tools/rathor-mcp/test.js && node tests/rathor-mcp-stdio-1.test.js && node tests/rathor-dropin-kits-1.test.js'
+
+run_check "Undeployed Sandbox API Worker (workers/api/ Vitest)" \
+  bash -c 'if [ ! -d workers/api/node_modules ]; then npm --prefix workers/api ci; fi && npm --prefix workers/api test'
+
+run_check "Claim-discipline & secrets sweep + unit tests" \
+  bash -c 'node scripts/claim-and-secrets-sweep.js && node tests/claim-and-secrets-sweep-1.test.js'
+
+echo "========================================================================"
+echo "  VERIFICATION SUMMARY"
+echo "========================================================================"
+for r in "${RESULTS[@]}"; do
+  echo "  $r"
+done
+echo "------------------------------------------------------------------------"
+echo "  Passed: $PASS_COUNT   Failed: $FAIL_COUNT"
+echo "========================================================================"
+
+if [ "$FAIL_COUNT" -ne 0 ]; then
+  exit 1
+fi

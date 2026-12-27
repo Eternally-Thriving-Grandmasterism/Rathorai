@@ -49,3 +49,14 @@ ISO/IEC 42001, SOC 2, EU AI Act conformity, METR scores, and Combined AGSi are *
 ## Key-person notice (honest)
 
 Today the control layer is stewarded by one operator. If that person is unavailable, this pilot pauses. Escrow / successor is a later work item, not a current control.
+
+---
+
+## Wave A Refresh Addendum (2026-12-26 — DRAFT)
+
+- **Updated Walkthrough Artifacts Available Now (Offline):**
+  - **Demo 4 Unified Trail:** Bridges Rust `mercy-demo-harness` / `mercy-security` `DecisionRecord`s and `tools/foundry-adapter/` evaluations into one SHA-256 hash-chained, Ed25519-signable audit bundle (`node tools/foundry-adapter/cli.js demo4`).
+  - **Synthetic Ontology Fixtures & Mapping:** `docs/integrations/foundry-aip-synthetic-fixtures.json` and `docs/integrations/foundry-aip-ontology-mapping.md` (DRAFT, synthetic data only, no live Foundry/AIP tenant).
+  - **One-Command Offline Demo & NDA Bundle:** `./scripts/demo-all.sh`, recorded captures under `docs/demo-captures/`, and `./scripts/build-offline-demo-bundle.sh` for checksummed cold-clone walkthroughs.
+  - **Skeptical-Reviewer Q&A:** `docs/compliance/procurement/SKEPTICAL-REVIEWER-QA-2026-12-26.md` (DRAFT).
+- **Limits Unchanged:** Any live tenant integration, Ontology binding, KMS/HSM key custody, or production SLA requires a scoped paid pilot agreement. No partnership, endorsement, or compliance certification is claimed.

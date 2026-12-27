@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+'use strict';
+/*
+ * Tests for scripts/claim-and-secrets-sweep.js:
+ * - Clean repo passes
+ * - Seeded positive claim on a "not" line FAILS (proves narrowed negation filter)
+ * - Seeded secret pattern outside allowlisted scanner fixtures FAILS
+ * - Secret marker inside allowlisted fixtures/mercy-security/ PASSES
+ */
+var fs = require('fs');
+var os = require('os');
+var path = require('path');
+var cp = require('child_process');
+
+var SWEEP = path.resolve(__dirname, '../scripts/claim-and-secrets-sweep.js');
+var passed = 0;
+var failed = 0;
+
+function ok(cond, msg) {
+  if (cond) { passed += 1; console.log('  PASS: ' + msg); }
+  else { failed += 1; console.error('  FAIL: ' + msg); }
+}
+
+function runSweep(rootDir) {
+  var args = rootDir ? [SWEEP, '--root', rootDir] : [SWEEP];
+  return cp.spawnSync(process.execPath, args, { encoding: 'utf8' });
+}
+
+console.log('=== Claim-Discipline & Secrets Sweep Tests ===');
+
+var rRepo = runSweep(null);
+ok(rRepo.status === 0 && rRepo.stdout.indexOf('PASS:') !== -1, 'repository itself passes claim & secrets sweep');
+
+var tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rathor-sweep-test-'));
+try {
+  /* Seeded positive claim on a line containing "not " must FAIL */
+  var dir1 = path.join(tmp, 'seeded-claim');
+  fs.mkdirSync(dir1, { recursive: true });
+  fs.writeFileSync(path.join(dir1, 'README.md'), 'This is not a prototype; our engine achieves AGI today.\n');
+  var r1 = runSweep(dir1);
+  ok(r1.status === 1 && r1.stderr.indexOf('Prohibited claim') !== -1, 'catches seeded positive AGI claim on a "not" line');
+
+  /* Seeded slogan must FAIL */
+  var dir2 = path.join(tmp, 'seeded-slogan');
+  fs.mkdirSync(dir2, { recursive: true });
+  fs.writeFileSync(path.join(dir2, 'notes.md'), 'We are ONE Organism now.\n');
+  var r2 = runSweep(dir2);
+  ok(r2.status === 1 && r2.stderr.indexOf('slogan residue') !== -1, 'catches seeded slogan residue');
+
+  /* Seeded private key header outside allowlist must FAIL */
+  var dir3 = path.join(tmp, 'seeded-secret');
+  fs.mkdirSync(dir3, { recursive: true });
+  fs.writeFileSync(path.join(dir3, 'leaked.pem'), '-----BEGIN ' + 'RSA PRIVATE KEY-----\nfake\n');
+  var r3 = runSweep(dir3);
+  ok(r3.status === 1 && r3.stderr.indexOf('private-key-header') !== -1, 'catches private key header outside allowlist');
+
+  /* Private key marker inside allowlisted fixtures/mercy-security/ must PASS */
+  var dir4 = path.join(tmp, 'allowlisted-fixture');
+  fs.mkdirSync(path.join(dir4, 'fixtures', 'mercy-security', 'blocked'), { recursive: true });
+  fs.writeFileSync(path.join(dir4, 'fixtures', 'mercy-security', 'blocked', 'key.txt'), '-----BEGIN ' + 'PRIVATE KEY-----\nmarker\n');
+  var r4 = runSweep(dir4);
+  ok(r4.status === 0, 'allows scanner fixture markers under fixtures/mercy-security/');
+} finally {
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+console.log('\nClaim & secrets sweep tests: ' + passed + ' passed, ' + failed + ' failed');
+if (failed > 0) process.exit(1);

@@ -87,3 +87,12 @@ The employ loop ends in **human Act**. Fluency is not permission. Override, if a
 | METR / third-party lab | **Not claimed** |
 
 Zero is an allowed score. Do not invent numbers.
+
+---
+
+## Wave A Refresh Addendum (2026-12-26 — DRAFT)
+
+- **Repository:** `Eternally-Thriving-Grandmasterism/Rathorai` (AG-SML v1.2, source-available — not OSI open source).
+- **Unified Cross-Engine Trail (Demo 4):** Rust `mercy-security` `DecisionRecord` and `mercy-demo-harness` step outputs can now be bridged directly into `tools/foundry-adapter/` SHA-256 hash-chained audit bundles (`policy_version: rathor-unified-trail-1`) with per-engine `source` tags, deterministic `head_hash` verification, optional caller-held Ed25519 signatures, and line-level tamper detection.
+- **Known Scanner Boundary (Unchanged):** Tool-use function-call class (step 08 in `mercy-demo-harness`) remains an explicitly documented known admission gap slated for Wave B hardening.
+- **Posture Unchanged:** Inspectable local research and governance software; no live Foundry/AIP connection, `workers/api/` remains an undeployed sandbox, and no third-party certification or conformity is claimed.

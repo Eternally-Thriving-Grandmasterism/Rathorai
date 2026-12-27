@@ -51,12 +51,13 @@ cargo build -p mercy-security --bin mercy-admit
 # Public corpus smoke test
 ./fixtures/mercy-security/ci-examples/pre-commit-snippet.sh
 
-# Pre-commit (monorepo internal)
-./scripts/pre-commit-admit-gate.sh
-# or: ln -sf ../../scripts/pre-commit-admit-gate.sh .git/hooks/pre-commit
+# Local one-command demo & verification (in this Rathorai repo)
+./scripts/demo-all.sh
+./scripts/verify.sh
 
-# GitHub composite Action (inside this monorepo)
-# uses: ./.github/actions/mercy-admit-gate
+# Legacy monorepo pre-commit script & composite Action live in the Ra-Thor archive:
+#   scripts/pre-commit-admit-gate.sh
+#   .github/actions/mercy-admit-gate
 ```
 
 **External repositories (procurement):**  
@@ -80,7 +81,7 @@ See [`docs/WHITEHAT_CI_PRECOMMIT.md`](https://github.com/Eternally-Thriving-Gran
 | Procurement one-pager | [`docs/WHITEHAT_PROCUREMENT_TIER_A.md`](https://github.com/Eternally-Thriving-Grandmasterism/Ra-Thor/blob/main/docs/WHITEHAT_PROCUREMENT_TIER_A.md) |
 | CI / pre-commit guide | [`docs/WHITEHAT_CI_PRECOMMIT.md`](https://github.com/Eternally-Thriving-Grandmasterism/Ra-Thor/blob/main/docs/WHITEHAT_CI_PRECOMMIT.md) |
 | Education harness lab | [`docs/WHITEHAT_EDUCATION_HARNESS.md`](https://github.com/Eternally-Thriving-Grandmasterism/Ra-Thor/blob/main/docs/WHITEHAT_EDUCATION_HARNESS.md) |
-| Release notes | [`RELEASE_NOTES_v14.15.5.md`](https://github.com/Eternally-Thriving-Grandmasterism/Ra-Thor/blob/main/RELEASE_NOTES_v14.15.5.md) |
+| Release notes | [`RELEASE_NOTES_v14.15.5.md`](https://github.com/Eternally-Thriving-Grandmasterism/Ra-Thor/blob/main/docs/archive/root-releases/RELEASE_NOTES_v14.15.5.md) |
 
 ```bash
 cargo test -p mercy-security

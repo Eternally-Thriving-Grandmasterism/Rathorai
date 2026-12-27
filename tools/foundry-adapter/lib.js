@@ -9,6 +9,7 @@ var fs = require('fs');
 var path = require('path');
 
 var POLICY_VERSION = 'foundry-adapter-policy-1';
+var BRIDGE_POLICY_VERSION = 'rathor-unified-trail-1';
 var BUNDLE_VERSION = '1';
 var GENESIS_HASH = '0'.repeat(64);
 var ADAPTER_NAME = 'rathor-governance-adapter';
@@ -130,7 +131,7 @@ function loadPolicyPack(policyRef) {
 
 /* Known policy versions: default plus every built-in pack. Custom packs add theirs via verify options. */
 function knownPolicyVersions() {
-  var v = [POLICY_VERSION];
+  var v = [POLICY_VERSION, BRIDGE_POLICY_VERSION];
   listPolicyPacks().forEach(function (p) { if (v.indexOf(p.policy_version) === -1) v.push(p.policy_version); });
   return v;
 }
@@ -281,6 +282,159 @@ function buildBundle(requests, policy) {
 
 function writeBundle(requests, outDir, policy) {
   var b = buildBundle(requests, policy);
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'events.jsonl'), b.eventsText);
+  fs.writeFileSync(path.join(outDir, 'manifest.json'), JSON.stringify(b.manifest, null, 2) + '\n');
+  return b;
+}
+
+
+function trailError(msg) {
+  var e = new Error(msg);
+  e.code = 'TRAIL_INVALID';
+  return e;
+}
+
+function parseRustTrail(trailText) {
+  if (typeof trailText !== 'string') throw trailError('Rust trail input must be a string');
+  var rawLines = trailText.split('\n');
+  var records = [];
+  rawLines.forEach(function (line, idx) {
+    var trimmed = line.trim();
+    if (!trimmed) return;
+    var parsed;
+    try { parsed = JSON.parse(trimmed); } catch (e) {
+      throw trailError('Rust trail line ' + (idx + 1) + ' is not valid JSON');
+    }
+    if (!isPlainObject(parsed)) {
+      throw trailError('Rust trail line ' + (idx + 1) + ' is not a JSON object');
+    }
+    records.push(parsed);
+  });
+  if (records.length === 0) throw trailError('Rust trail contains no records');
+  return records;
+}
+
+function mapRustRecordToDecision(rustRec, index) {
+  if (!isPlainObject(rustRec)) throw trailError('Rust trail record at index ' + index + ' is not an object');
+  if (typeof rustRec.record_id === 'string' && typeof rustRec.verdict === 'string') {
+    var v = rustRec.verdict.toLowerCase();
+    var decision = v === 'admit' ? 'ALLOW' : (v === 'override' ? 'REVIEW' : 'DENY');
+    var inputSha = typeof rustRec.payload_sha256 === 'string' && HEX64.test(rustRec.payload_sha256)
+      ? rustRec.payload_sha256
+      : sha256(canonical(rustRec));
+    var reasons = Array.isArray(rustRec.reason_codes) ? rustRec.reason_codes.join(',') : '';
+    var detail = 'surface=' + String(rustRec.surface || 'unknown')
+      + ' threat_class=' + String(rustRec.threat_class || 'unknown')
+      + ' verdict=' + String(rustRec.verdict)
+      + (reasons ? ' reasons=' + reasons : '');
+    var record = {
+      source: 'mercy-security',
+      request_id: rustRec.record_id,
+      decision: decision,
+      policy_version: String(rustRec.policy_version || 'mercy-security-unknown'),
+      trace: [{ rule: 'mercy_security_admission', result: decision === 'ALLOW' ? 'PASS' : decision, detail: detail }],
+      input_sha256: inputSha,
+      rust_record: rustRec
+    };
+    record.decision_sha256 = sha256(canonical(record));
+    return record;
+  }
+  if (rustRec.source === 'harness' && typeof rustRec.event === 'string') {
+    var evType = rustRec.event.toLowerCase();
+    var outcome = typeof rustRec.demo_outcome === 'string' ? rustRec.demo_outcome.toLowerCase() : '';
+    var hDecision = 'DENY';
+    if (evType === 'step') {
+      hDecision = outcome === 'admit' ? 'ALLOW' : ((outcome === 'review' || outcome === 'escalate') ? 'REVIEW' : 'DENY');
+    } else if (evType === 'deny') {
+      hDecision = 'DENY';
+    }
+    var reqId = 'harness-' + evType + '-' + String(rustRec.step !== undefined ? rustRec.step : index + 1)
+      + '-' + String(rustRec.tool || 'unknown');
+    var hDetail = 'event=' + evType
+      + ' step=' + String(rustRec.step)
+      + ' tool=' + String(rustRec.tool || 'unknown')
+      + (rustRec.prefix_action ? ' prefix_action=' + String(rustRec.prefix_action) : '')
+      + (rustRec.prefix_reason ? ' prefix_reason=' + rustRec.prefix_reason : '')
+      + (rustRec.rationale ? ' rationale=' + rustRec.rationale : '')
+      + (rustRec.gate ? ' gate=' + rustRec.gate : '')
+      + (rustRec.note ? ' note=' + rustRec.note : '');
+    var hRecord = {
+      source: 'mercy-demo-harness',
+      request_id: reqId,
+      decision: hDecision,
+      policy_version: BRIDGE_POLICY_VERSION,
+      trace: [{ rule: 'mercy_demo_harness_step', result: hDecision === 'ALLOW' ? 'PASS' : hDecision, detail: hDetail }],
+      input_sha256: sha256(canonical(rustRec)),
+      rust_record: rustRec
+    };
+    hRecord.decision_sha256 = sha256(canonical(hRecord));
+    return hRecord;
+  }
+  throw trailError('Unrecognized Rust trail record at index ' + index + ' (expected mercy-security DecisionRecord or mercy-demo-harness step)');
+}
+
+function makeCombinedEvent(seq, prevHash, record, source) {
+  var ev = {
+    seq: seq,
+    prev_hash: prevHash,
+    source: source,
+    request_id: record.request_id,
+    input_sha256: record.input_sha256,
+    decision: record.decision,
+    decision_sha256: record.decision_sha256,
+    decision_record: record
+  };
+  ev.event_hash = sha256(canonical(ev));
+  return ev;
+}
+
+/* Build a single SHA-256 hash-chained bundle combining adapter evaluations and Rust trail records. Pure and deterministic. */
+function buildCombinedBundle(requests, rustTrailText, policy) {
+  policy = policy || DEFAULT_POLICY;
+  var adapterReqs = Array.isArray(requests) ? requests : [];
+  var rustRecords = parseRustTrail(rustTrailText);
+  var prev = GENESIS_HASH;
+  var lines = [];
+  var seq = 0;
+  var counts = { foundry_adapter: 0, mercy_security: 0, mercy_demo_harness: 0, total: 0 };
+
+  adapterReqs.forEach(function (req) {
+    seq += 1;
+    var base = without(evaluate(req, policy), 'decision_sha256');
+    base.source = 'foundry-adapter';
+    base.decision_sha256 = sha256(canonical(base));
+    var ev = makeCombinedEvent(seq, prev, base, 'foundry-adapter');
+    prev = ev.event_hash;
+    lines.push(canonical(ev));
+    counts.foundry_adapter += 1;
+  });
+
+  rustRecords.forEach(function (rustRec, idx) {
+    seq += 1;
+    var mapped = mapRustRecordToDecision(rustRec, idx);
+    var ev = makeCombinedEvent(seq, prev, mapped, mapped.source);
+    prev = ev.event_hash;
+    lines.push(canonical(ev));
+    if (mapped.source === 'mercy-security') counts.mercy_security += 1;
+    else if (mapped.source === 'mercy-demo-harness') counts.mercy_demo_harness += 1;
+  });
+
+  counts.total = lines.length;
+  var eventsText = lines.length ? lines.join('\n') + '\n' : '';
+  var manifest = {
+    bundle_version: BUNDLE_VERSION,
+    record_count: lines.length,
+    genesis_hash: GENESIS_HASH,
+    head_hash: prev,
+    events_sha256: sha256(eventsText),
+    policy_version: BRIDGE_POLICY_VERSION
+  };
+  return { eventsText: eventsText, manifest: manifest, counts: counts };
+}
+
+function writeCombinedBundle(requests, rustTrailText, outDir, policy) {
+  var b = buildCombinedBundle(requests, rustTrailText, policy);
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'events.jsonl'), b.eventsText);
   fs.writeFileSync(path.join(outDir, 'manifest.json'), JSON.stringify(b.manifest, null, 2) + '\n');
@@ -496,6 +650,7 @@ function verifySignature(dir, manifest, options) {
 
 module.exports = {
   POLICY_VERSION: POLICY_VERSION,
+  BRIDGE_POLICY_VERSION: BRIDGE_POLICY_VERSION,
   BUNDLE_VERSION: BUNDLE_VERSION,
   GENESIS_HASH: GENESIS_HASH,
   ADAPTER_NAME: ADAPTER_NAME,
@@ -504,6 +659,10 @@ module.exports = {
   evaluate: evaluate,
   buildBundle: buildBundle,
   writeBundle: writeBundle,
+  parseRustTrail: parseRustTrail,
+  mapRustRecordToDecision: mapRustRecordToDecision,
+  buildCombinedBundle: buildCombinedBundle,
+  writeCombinedBundle: writeCombinedBundle,
   readBundleDir: readBundleDir,
   verifyBundle: verifyBundle,
   SUPPORTED_BUNDLE_VERSIONS: SUPPORTED_BUNDLE_VERSIONS,

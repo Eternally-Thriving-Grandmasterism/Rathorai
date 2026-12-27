@@ -1,0 +1,25 @@
+RATHOR.AI™ Demo 4: one tamper-evident trail across governance engines
+Local reference implementation, synthetic data, no live Foundry/AIP connection.
+Adapter requests: <repo>/tools/foundry-adapter/fixtures/sample-requests.json (3)
+Rust trail input: <repo>/tools/foundry-adapter/fixtures/sample-rust-trail.jsonl
+
+1) Bridged combined SHA-256 hash-chained bundle
+   record_count=10 (foundry-adapter=3, mercy-security=4, mercy-demo-harness=3)
+   policy_version=rathor-unified-trail-1
+   head_hash=466080d125c23914dc20dd64067c5d3d186ec5e77a901fc164d931f9fb5e969d
+   second run head_hash=466080d125c23914dc20dd64067c5d3d186ec5e77a901fc164d931f9fb5e969d (identical: deterministic)
+   Ed25519 signed: signature.json (public_key_sha256=47304476a773a9f1...)
+
+2) Verify unified bundle + Ed25519 signature offline
+   original: VALID (10 records, head 466080d125c23914...)
+   signature: VALID (ed25519)
+
+3) Tamper test: mutate one bridged Rust mercy-security decision
+   mutated line 4 (source=mercy-security): rust_record.verdict admit -> block
+   tampered: TAMPERED / INVALID (3 problem(s))
+  - manifest [events_sha256]: manifest events_sha256 does not match events.jsonl bytes
+  - line 4 [event_hash]: event_hash does not match the recomputed hash of this line
+  - line 4 [decision_record.decision_sha256]: decision_sha256 does not match the decision record
+   tampered signature: INVALID (signed_payload_sha256, signature_base64)
+
+DEMO 4 OK in 19 ms

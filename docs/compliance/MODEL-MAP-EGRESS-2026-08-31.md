@@ -110,3 +110,11 @@ Do not invent those measurements. Do not read this section as “never phones ho
 Default: local.  
 Grok: optional session the human opens.  
 Never paste client secrets into Grok, Claude, X, or this chat unless the path in [`NO-CLIENT-SECRETS-2026-08-31.md`](NO-CLIENT-SECRETS-2026-08-31.md) is checked.
+
+---
+
+## Wave A Refresh Addendum (2026-12-26 — DRAFT)
+
+- **Egress Posture Verified (Rathorai v1 + Wave A):** All Rust crates (`mercy-security`, `mercy-demo-harness`, `lattice-conductor-v14`, `mercy_tolc_operator_algebra`, `sovereign-recovery`), zero-dependency Node tools (`tools/foundry-adapter/`, `tools/rathor-mcp/`), and the Demo 4 unified audit trail bridge execute **100% offline with zero outbound network calls and zero API keys**.
+- **Sandbox Worker Boundary:** `workers/api/` remains **undeployed sandbox code** tested locally via Vitest only; no live `api.rathor.ai` endpoint is implied or required for any demo.
+- **One-Command Offline Verification:** `./scripts/demo-all.sh` and `./scripts/verify.sh` run all checks locally without network access.

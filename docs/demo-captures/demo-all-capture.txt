@@ -1,0 +1,960 @@
+========================================================================
+  RATHOR.AI™ — One-Command Offline Demo Runner (Demos 1-4 + Sandbox)
+  Honesty Notice: local reference implementation, synthetic data,
+  no live Foundry/AIP connection, workers/api/ is an undeployed sandbox.
+  Motto: Right is Live, Left is Noise!
+========================================================================
+
+------------------------------------------------------------------------
+>>> Demo 1 — Governance Adapter Replay & Tamper Proof
+------------------------------------------------------------------------
+Rathor.ai governance adapter: local replay (policy foundry-adapter-policy-1)
+Pilot-Ready Architecture; requires target Foundry tenant & Ontology mapping.
+
+1) Evaluate 3 synthetic sample requests
+   SYN-CA-0001  ALLOW   all 5 rules PASS
+   SYN-CA-0002  REVIEW  approval_threshold: high-impact request has no recorded approval reference
+   SYN-CA-0003  DENY    prohibited_action: action is prohibited: disable_safety_interlock
+
+2) Export hash-chained audit bundle to <tmp>T73f7s/bundle
+   record_count=3 head_hash=ad48534d9f00cca66c168c07d990890b72bc893282f0f0996ae30d11ea515171
+   second run head_hash=ad48534d9f00cca66c168c07d990890b72bc893282f0f0996ae30d11ea515171 (identical: deterministic)
+
+3) Verify the exported bundle
+   original: VALID (3 records, head ad48534d9f00cca6...)
+
+4) Tamper test: change one decision in line 2 from its recorded value
+   line 2 decision REVIEW -> ALLOW
+   tampered: TAMPERED / INVALID (3 problem(s))
+  - manifest [events_sha256]: manifest events_sha256 does not match events.jsonl bytes
+  - line 2 [event_hash]: event_hash does not match the recomputed hash of this line
+  - line 2 [decision]: decision differs from decision_record
+
+REPLAY OK in 10 ms
+
+------------------------------------------------------------------------
+>>> Demo 1b — Synthetic Foundry/AIP Ontology Fixtures Evaluation
+------------------------------------------------------------------------
+Evaluated 6 synthetic Foundry/AIP-shaped requests cleanly.
+
+------------------------------------------------------------------------
+>>> Demo 2 — Stdio MCP Server & Drop-In Kits (claude/cursor)
+------------------------------------------------------------------------
+rathor-mcp-stdio-1: 142 checks passed
+rathor-mcp-stdio-1: 142 checks passed
+ok   kits/claude/claude_desktop_config.example.json parses as JSON
+ok   kits/claude/claude_desktop_config.example.json has mcpServers.rathor
+ok   kits/claude/claude_desktop_config.example.json command is "node"
+ok   kits/claude/claude_desktop_config.example.json args reference tools/rathor-mcp/server.js
+ok   kits/claude/claude_desktop_config.example.json env.RATHOR_MCP_ALLOW_ROOT present
+ok   kits/claude/mcp.example.json parses as JSON
+ok   kits/claude/mcp.example.json has mcpServers.rathor
+ok   kits/claude/mcp.example.json command is "node"
+ok   kits/claude/mcp.example.json args reference tools/rathor-mcp/server.js
+ok   kits/claude/mcp.example.json env.RATHOR_MCP_ALLOW_ROOT present
+ok   kits/cursor/mcp.example.json parses as JSON
+ok   kits/cursor/mcp.example.json has mcpServers.rathor
+ok   kits/cursor/mcp.example.json command is "node"
+ok   kits/cursor/mcp.example.json args reference tools/rathor-mcp/server.js
+ok   kits/cursor/mcp.example.json env.RATHOR_MCP_ALLOW_ROOT present
+ok   desktop template uses scrubbed absolute placeholders
+ok   kits/claude/mcp.example.json uses project-relative paths
+ok   kits/cursor/mcp.example.json uses project-relative paths
+ok   kits/ exists and has files
+ok   kits/README.md has no personal path "/home/"
+ok   kits/README.md has no personal path "/Users/"
+ok   kits/README.md has no personal path "/workspace/"
+ok   kits/README.md has no personal path "C:\\Users\\"
+ok   kits/README.md has no secret marker BEGIN PRIVATE KEY
+ok   kits/README.md has no secret marker sk_
+ok   kits/README.md has no secret marker ghp_
+ok   kits/README.md has no secret marker xoxb-
+ok   kits/README.md has no RATHOR.AI®
+ok   kits/README.md has no AGI claim
+ok   kits/README.md does not say "universal MCP server"
+ok   kits/README.md does not mention xAI
+ok   kits/claude/CLAUDE.snippet.md has no personal path "/home/"
+ok   kits/claude/CLAUDE.snippet.md has no personal path "/Users/"
+ok   kits/claude/CLAUDE.snippet.md has no personal path "/workspace/"
+ok   kits/claude/CLAUDE.snippet.md has no personal path "C:\\Users\\"
+ok   kits/claude/CLAUDE.snippet.md has no secret marker BEGIN PRIVATE KEY
+ok   kits/claude/CLAUDE.snippet.md has no secret marker sk_
+ok   kits/claude/CLAUDE.snippet.md has no secret marker ghp_
+ok   kits/claude/CLAUDE.snippet.md has no secret marker xoxb-
+ok   kits/claude/CLAUDE.snippet.md has no RATHOR.AI®
+ok   kits/claude/CLAUDE.snippet.md has no AGI claim
+ok   kits/claude/CLAUDE.snippet.md does not say "universal MCP server"
+ok   kits/claude/CLAUDE.snippet.md does not mention xAI
+ok   kits/claude/README.md has no personal path "/home/"
+ok   kits/claude/README.md has no personal path "/Users/"
+ok   kits/claude/README.md has no personal path "/workspace/"
+ok   kits/claude/README.md has no personal path "C:\\Users\\"
+ok   kits/claude/README.md has no secret marker BEGIN PRIVATE KEY
+ok   kits/claude/README.md has no secret marker sk_
+ok   kits/claude/README.md has no secret marker ghp_
+ok   kits/claude/README.md has no secret marker xoxb-
+ok   kits/claude/README.md has no RATHOR.AI®
+ok   kits/claude/README.md has no AGI claim
+ok   kits/claude/README.md does not say "universal MCP server"
+ok   kits/claude/README.md does not mention xAI
+ok   kits/claude/claude_desktop_config.example.json has no personal path "/home/"
+ok   kits/claude/claude_desktop_config.example.json has no personal path "/Users/"
+ok   kits/claude/claude_desktop_config.example.json has no personal path "/workspace/"
+ok   kits/claude/claude_desktop_config.example.json has no personal path "C:\\Users\\"
+ok   kits/claude/claude_desktop_config.example.json has no secret marker BEGIN PRIVATE KEY
+ok   kits/claude/claude_desktop_config.example.json has no secret marker sk_
+ok   kits/claude/claude_desktop_config.example.json has no secret marker ghp_
+ok   kits/claude/claude_desktop_config.example.json has no secret marker xoxb-
+ok   kits/claude/claude_desktop_config.example.json has no RATHOR.AI®
+ok   kits/claude/claude_desktop_config.example.json has no AGI claim
+ok   kits/claude/claude_desktop_config.example.json does not say "universal MCP server"
+ok   kits/claude/claude_desktop_config.example.json does not mention xAI
+ok   kits/claude/mcp.example.json has no personal path "/home/"
+ok   kits/claude/mcp.example.json has no personal path "/Users/"
+ok   kits/claude/mcp.example.json has no personal path "/workspace/"
+ok   kits/claude/mcp.example.json has no personal path "C:\\Users\\"
+ok   kits/claude/mcp.example.json has no secret marker BEGIN PRIVATE KEY
+ok   kits/claude/mcp.example.json has no secret marker sk_
+ok   kits/claude/mcp.example.json has no secret marker ghp_
+ok   kits/claude/mcp.example.json has no secret marker xoxb-
+ok   kits/claude/mcp.example.json has no RATHOR.AI®
+ok   kits/claude/mcp.example.json has no AGI claim
+ok   kits/claude/mcp.example.json does not say "universal MCP server"
+ok   kits/claude/mcp.example.json does not mention xAI
+ok   kits/cursor/README.md has no personal path "/home/"
+ok   kits/cursor/README.md has no personal path "/Users/"
+ok   kits/cursor/README.md has no personal path "/workspace/"
+ok   kits/cursor/README.md has no personal path "C:\\Users\\"
+ok   kits/cursor/README.md has no secret marker BEGIN PRIVATE KEY
+ok   kits/cursor/README.md has no secret marker sk_
+ok   kits/cursor/README.md has no secret marker ghp_
+ok   kits/cursor/README.md has no secret marker xoxb-
+ok   kits/cursor/README.md has no RATHOR.AI®
+ok   kits/cursor/README.md has no AGI claim
+ok   kits/cursor/README.md does not say "universal MCP server"
+ok   kits/cursor/README.md does not mention xAI
+ok   kits/cursor/mcp.example.json has no personal path "/home/"
+ok   kits/cursor/mcp.example.json has no personal path "/Users/"
+ok   kits/cursor/mcp.example.json has no personal path "/workspace/"
+ok   kits/cursor/mcp.example.json has no personal path "C:\\Users\\"
+ok   kits/cursor/mcp.example.json has no secret marker BEGIN PRIVATE KEY
+ok   kits/cursor/mcp.example.json has no secret marker sk_
+ok   kits/cursor/mcp.example.json has no secret marker ghp_
+ok   kits/cursor/mcp.example.json has no secret marker xoxb-
+ok   kits/cursor/mcp.example.json has no RATHOR.AI®
+ok   kits/cursor/mcp.example.json has no AGI claim
+ok   kits/cursor/mcp.example.json does not say "universal MCP server"
+ok   kits/cursor/mcp.example.json does not mention xAI
+ok   kits/cursor/rathor-governance.mdc has no personal path "/home/"
+ok   kits/cursor/rathor-governance.mdc has no personal path "/Users/"
+ok   kits/cursor/rathor-governance.mdc has no personal path "/workspace/"
+ok   kits/cursor/rathor-governance.mdc has no personal path "C:\\Users\\"
+ok   kits/cursor/rathor-governance.mdc has no secret marker BEGIN PRIVATE KEY
+ok   kits/cursor/rathor-governance.mdc has no secret marker sk_
+ok   kits/cursor/rathor-governance.mdc has no secret marker ghp_
+ok   kits/cursor/rathor-governance.mdc has no secret marker xoxb-
+ok   kits/cursor/rathor-governance.mdc has no RATHOR.AI®
+ok   kits/cursor/rathor-governance.mdc has no AGI claim
+ok   kits/cursor/rathor-governance.mdc does not say "universal MCP server"
+ok   kits/cursor/rathor-governance.mdc does not mention xAI
+ok   kits/README.md has exact trademark line
+ok   kits/README.md attributes Claude to Anthropic, PBC
+ok   kits/README.md attributes Cursor to Anysphere, Inc.
+ok   kits/README.md attributes Model Context Protocol and Node.js
+ok   kits/README.md has non-endorsement wording
+ok   kits/README.md has non-certification wording
+ok   kits/README.md has key-custody wording
+ok   kits/README.md recommends require_signature: true
+ok   kits/README.md says "stdio MCP server"
+ok   kits/README.md says "read-only on your files"
+ok   kits/README.md notes replay demo temp directory
+ok   kits/claude/README.md has exact trademark line
+ok   kits/claude/README.md attributes Claude to Anthropic, PBC
+ok   kits/claude/README.md attributes Cursor to Anysphere, Inc.
+ok   kits/claude/README.md attributes Model Context Protocol and Node.js
+ok   kits/claude/README.md has non-endorsement wording
+ok   kits/claude/README.md has non-certification wording
+ok   kits/claude/README.md has key-custody wording
+ok   kits/claude/README.md recommends require_signature: true
+ok   kits/claude/README.md says "stdio MCP server"
+ok   kits/claude/README.md says "read-only on your files"
+ok   kits/claude/README.md notes replay demo temp directory
+ok   kits/cursor/README.md has exact trademark line
+ok   kits/cursor/README.md attributes Claude to Anthropic, PBC
+ok   kits/cursor/README.md attributes Cursor to Anysphere, Inc.
+ok   kits/cursor/README.md attributes Model Context Protocol and Node.js
+ok   kits/cursor/README.md has non-endorsement wording
+ok   kits/cursor/README.md has non-certification wording
+ok   kits/cursor/README.md has key-custody wording
+ok   kits/cursor/README.md recommends require_signature: true
+ok   kits/cursor/README.md says "stdio MCP server"
+ok   kits/cursor/README.md says "read-only on your files"
+ok   kits/cursor/README.md notes replay demo temp directory
+ok   kits/cursor/rathor-governance.mdc has YAML frontmatter
+ok   kits/cursor/rathor-governance.mdc frontmatter has description
+ok   kits/cursor/rathor-governance.mdc frontmatter alwaysApply: false
+ok   kits/cursor/rathor-governance.mdc mentions rathor_list_policies
+ok   kits/cursor/rathor-governance.mdc mentions rathor_evaluate_action
+ok   kits/cursor/rathor-governance.mdc mentions rathor_verify_audit_bundle
+ok   kits/cursor/rathor-governance.mdc mentions rathor_replay_demo
+ok   kits/cursor/rathor-governance.mdc recommends require_signature: true
+ok   kits/claude/CLAUDE.snippet.md mentions rathor_list_policies
+ok   kits/claude/CLAUDE.snippet.md mentions rathor_evaluate_action
+ok   kits/claude/CLAUDE.snippet.md mentions rathor_verify_audit_bundle
+ok   kits/claude/CLAUDE.snippet.md mentions rathor_replay_demo
+ok   kits/claude/CLAUDE.snippet.md recommends require_signature: true
+ok   kits/claude/mcp.example.json smoke: initialize returns rathor-mcp
+ok   kits/claude/mcp.example.json smoke: tools/list includes rathor_list_policies
+ok   kits/claude/mcp.example.json smoke: tools/list includes rathor_evaluate_action
+ok   kits/claude/mcp.example.json smoke: tools/list includes rathor_verify_audit_bundle
+ok   kits/claude/mcp.example.json smoke: tools/list includes rathor_replay_demo
+ok   kits/claude/mcp.example.json smoke: tools/list has exactly 4 tools
+ok   kits/claude/mcp.example.json smoke: rathor_replay_demo succeeds
+ok   kits/claude/mcp.example.json smoke: replay head_hash is ad48534d9f00cca66c168c07d990890b72bc893282f0f0996ae30d11ea515171
+ok   kits/claude/mcp.example.json smoke: rathor_list_policies returns 3 packs
+ok   kits/claude/mcp.example.json smoke: stdout is clean JSON-RPC
+ok   kits/claude/mcp.example.json smoke: server exits cleanly on stdin close
+ok   kits/cursor/mcp.example.json smoke: initialize returns rathor-mcp
+ok   kits/cursor/mcp.example.json smoke: tools/list includes rathor_list_policies
+ok   kits/cursor/mcp.example.json smoke: tools/list includes rathor_evaluate_action
+ok   kits/cursor/mcp.example.json smoke: tools/list includes rathor_verify_audit_bundle
+ok   kits/cursor/mcp.example.json smoke: tools/list includes rathor_replay_demo
+ok   kits/cursor/mcp.example.json smoke: tools/list has exactly 4 tools
+ok   kits/cursor/mcp.example.json smoke: rathor_replay_demo succeeds
+ok   kits/cursor/mcp.example.json smoke: replay head_hash is ad48534d9f00cca66c168c07d990890b72bc893282f0f0996ae30d11ea515171
+ok   kits/cursor/mcp.example.json smoke: rathor_list_policies returns 3 packs
+ok   kits/cursor/mcp.example.json smoke: stdout is clean JSON-RPC
+ok   kits/cursor/mcp.example.json smoke: server exits cleanly on stdin close
+
+183 passed, 0 failed
+
+------------------------------------------------------------------------
+>>> Demo 3 — Rust 12-Step Governed Tool-Call Harness + mercy-admit
+------------------------------------------------------------------------
+warning: unused variable: `mesh`
+   --> crates/lattice-conductor-v14/src/lattice_conductor_enhancements.rs:137:35
+    |
+137 |     pub fn apply_patsagi_decision(mesh: &mut DistributedMercyMesh, decision: &PatsagiDecision) -> String {
+    |                                   ^^^^ help: if this is intentional, prefix it with an underscore: `_mesh`
+    |
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `request`
+  --> crates/lattice-conductor-v14/src/patsagi_governance.rs:38:36
+   |
+38 |     pub fn review_as_mercy_council(request: &PatsagiReviewRequest, risk: Option<&GovernanceRiskReport>) -> PatsagiDecision {
+   |                                    ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_request`
+
+warning: unused variable: `request`
+  --> crates/lattice-conductor-v14/src/patsagi_governance.rs:48:36
+   |
+48 |     pub fn review_as_truth_council(request: &PatsagiReviewRequest, risk: Option<&GovernanceRiskReport>) -> PatsagiDecision {
+   |                                    ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_request`
+
+warning: unused variable: `request`
+  --> crates/lattice-conductor-v14/src/patsagi_governance.rs:58:33
+   |
+58 |     pub fn review_as_council_13(request: &PatsagiReviewRequest, risk: Option<&GovernanceRiskReport>) -> PatsagiDecision {
+   |                                 ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_request`
+
+warning: variable does not need to be mutable
+   --> crates/lattice-conductor-v14/src/argumentation.rs:520:25
+    |
+520 |                 let mut reason = if def.reason.is_empty() {
+    |                     ----^^^^^^
+    |                     |
+    |                     help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `proposal_id`
+  --> crates/lattice-conductor-v14/src/governance/enhanced_exponential_conviction_staking.rs:26:5
+   |
+26 |     proposal_id: &str,
+   |     ^^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_proposal_id`
+
+mercy-demo-harness completed 12 steps (trail lines: 29)
+mercy-admit benign fixture: ADMIT
+mercy-admit blocked fixture: BLOCK (expected)
+
+------------------------------------------------------------------------
+>>> Demo 4 — Unified Cross-Engine SHA-256 Trail (Live Rust + Adapter + Ed25519)
+------------------------------------------------------------------------
+RATHOR.AI™ Demo 4: one tamper-evident trail across governance engines
+Local reference implementation, synthetic data, no live Foundry/AIP connection.
+Adapter requests: <repo>/tools/foundry-adapter/fixtures/sample-requests.json (3)
+Rust trail input: <tmp>Kd5/mercy-demo-trail.jsonl
+
+1) Bridged combined SHA-256 hash-chained bundle
+   record_count=32 (foundry-adapter=3, mercy-security=16, mercy-demo-harness=13)
+   policy_version=rathor-unified-trail-1
+   head_hash=de175e8d116bc1469e70b8c055ea0de19b12421caa34b0e375412210397afd8a
+   second run head_hash=de175e8d116bc1469e70b8c055ea0de19b12421caa34b0e375412210397afd8a (identical: deterministic)
+   Ed25519 signed: signature.json (public_key_sha256=eb92f7a9ece70333...)
+
+2) Verify unified bundle + Ed25519 signature offline
+   original: VALID (32 records, head de175e8d116bc146...)
+   signature: VALID (ed25519)
+
+3) Tamper test: mutate one bridged Rust mercy-security decision
+   mutated line 4 (source=mercy-security): rust_record.verdict admit -> block
+   tampered: TAMPERED / INVALID (3 problem(s))
+  - manifest [events_sha256]: manifest events_sha256 does not match events.jsonl bytes
+  - line 4 [event_hash]: event_hash does not match the recomputed hash of this line
+  - line 4 [decision_record.decision_sha256]: decision_sha256 does not match the decision record
+   tampered signature: INVALID (signed_payload_sha256, signature_base64)
+
+DEMO 4 OK in 18 ms
+
+------------------------------------------------------------------------
+>>> Sandbox Bonus — Undeployed API Worker (workers/api/ Vitest)
+------------------------------------------------------------------------
+
+> test
+> vitest run
+
+
+ RUN  v2.1.9 <repo>/workers/api
+
+stderr | test/worker.test.js > webhook (D1, idempotent) > LIVE-GATE-1 (b): live event in sandbox is 200 ignored livemode_mismatch, recorded, 0 credits
+{"msg":"stripe_payment_unmatched","event_id":"evt_live_b","type":"checkout.session.completed","reason":"livemode_mismatch","price_id":null,"amount":1000,"duplicate":false,"alert":true}
+
+stderr | test/worker.test.js > webhook (D1, idempotent) > LIVE-GATE-1 (b): live event in sandbox is 200 ignored livemode_mismatch, recorded, 0 credits
+{"msg":"stripe_payment_unmatched","event_id":"evt_live_b_inv","type":"invoice.paid","reason":"livemode_mismatch","price_id":null,"amount":null,"duplicate":false,"alert":true}
+
+stderr | test/worker.test.js > webhook (D1, idempotent) > rejects wrong secret
+{"msg":"stripe_webhook_retry","status":400,"error":"bad_signature","event_id":null,"type":null}
+
+stderr | test/safety-scope.test.js > (b) outgoing xAI request never loosens provider default safety > keyword checks run on input before the model call and on output before release
+{"msg":"mercy_block","ts":1798333508,"stage":"request","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":null,"charged_credits":0,"request_id":"66f9e55c-86ff-4325-be04-81e530d21b9f"}
+
+stderr | test/safety-scope.test.js > (b) outgoing xAI request never loosens provider default safety > keyword checks run on input before the model call and on output before release
+{"msg":"mercy_block","ts":1798333508,"stage":"response","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":8,"request_id":"d0863a96-bc42-4218-a3c4-1e77d77ac44c"}
+
+stderr | test/safety-scope.test.js > (d) billing for blocked, refused and released replies > 1. input block before the model call: 0 tokens, no charge, no hold
+{"msg":"mercy_block","ts":1798333508,"stage":"request","rule_id":"cbrn_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":null,"charged_credits":0,"request_id":"0b53262f-9f63-4a21-9ac0-292b8ede16a3"}
+
+stderr | test/renewal-ids.test.js > SPROOF-FIX-RENEWAL-IDS basil invoice.paid > exhausted PaymentIntent 404 writes one stripe_fetch_exhausted row and no grant
+{"msg":"stripe_fetch_transient","alert":true,"event_id":"evt_basil_exh","type":"invoice.paid","status":404,"detail":"not_found"}
+
+stderr | test/renewal-ids.test.js > SPROOF-FIX-RENEWAL-IDS basil invoice.paid > exhausted PaymentIntent 404 writes one stripe_fetch_exhausted row and no grant
+{"msg":"stripe_fetch_exhausted","alert":true,"event_id":"evt_basil_exh","type":"invoice.paid","status":"404","created":1699978400}
+
+stderr | test/safety-scope.test.js > (d) billing for blocked, refused and released replies > 2. output withheld after the model call: normal 45% markup on tokens used, never zero
+{"msg":"mercy_block","ts":1798333508,"stage":"response","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":8,"request_id":"9ceeb1ca-1813-4430-89e2-9c12b2dacdef"}
+
+ ✓ test/renewal-ids.test.js (9 tests) 488ms
+stderr | test/refund.test.js > REFUND-1 charge.refunded > livemode mismatch on charge.refunded goes to refuse() and does not fetch
+{"msg":"stripe_payment_unmatched","event_id":"evt_rf_live","type":"charge.refunded","reason":"livemode_mismatch","price_id":null,"amount":null,"duplicate":false,"alert":true}
+
+stderr | test/safety-scope.test.js > (d) billing for blocked, refused and released replies > 2b. withheld output with missing or malformed usage is charged the full hold, never the 1-credit floor
+{"msg":"mercy_block","ts":1798333508,"stage":"response","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":179,"request_id":"9baade5a-c4fe-4a1f-9c3e-dc76d7921f54"}
+
+stderr | test/refund.test.js > REFUND-1 charge.refunded > Stripe fetch failure on charge.refunded is 502 with nothing written
+{"msg":"stripe_fetch_transient","alert":true,"event_id":"evt_rf_502","type":"charge.refunded","status":404,"detail":"not_found"}
+{"msg":"stripe_webhook_retry","status":502,"error":"stripe_fetch_transient","event_id":"evt_rf_502","type":"charge.refunded"}
+
+stderr | test/safety-scope.test.js > (d) billing for blocked, refused and released replies > 2b. withheld output with missing or malformed usage is charged the full hold, never the 1-credit floor
+{"msg":"mercy_block","ts":1798333508,"stage":"response","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":179,"request_id":"50e749df-8631-4bd9-a65c-9ef14bc29ff9"}
+
+stderr | test/safety-scope.test.js > (d) billing for blocked, refused and released replies > 2b. withheld output with missing or malformed usage is charged the full hold, never the 1-credit floor
+{"msg":"mercy_block","ts":1798333508,"stage":"response","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":179,"request_id":"497ad675-34fa-44bb-9c84-0c7bb98eb7d4"}
+
+stderr | test/safety-scope.test.js > (d) billing for blocked, refused and released replies > 2b. withheld output with missing or malformed usage is charged the full hold, never the 1-credit floor
+{"msg":"mercy_block","ts":1798333508,"stage":"response","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":179,"request_id":"22f18ea9-5b6d-4d40-bfd1-dbd1d66ad7fa"}
+
+stderr | test/safety-scope.test.js > (d) billing for blocked, refused and released replies > 2b. withheld output with missing or malformed usage is charged the full hold, never the 1-credit floor
+{"msg":"mercy_block","ts":1798333508,"stage":"response","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":179,"request_id":"80181ae2-a1f8-4e85-ab97-b0494d806262"}
+
+ ✓ test/safety-scope.test.js (12 tests) 684ms
+stderr | test/refund.test.js > REFUND-1 charge.dispute > livemode mismatch on charge.dispute.created goes to refuse()
+{"msg":"livemode_mismatch","alert":true,"event_id":"evt_dp_live","type":"charge.dispute.created","event_livemode":true,"live_mode":false}
+
+stderr | test/refund.test.js > REFUND-1 charge.dispute > livemode mismatch on charge.dispute.created goes to refuse()
+{"msg":"stripe_payment_unmatched","event_id":"evt_dp_live","type":"charge.dispute.created","reason":"livemode_mismatch","price_id":null,"amount":null,"duplicate":false,"alert":true}
+
+stderr | test/worker.test.js > hold / settle > releases the hold on upstream error
+{"msg":"upstream_error_possibly_unbilled","alert":true,"account_id":"u1","hold_id":"6727a128-17ce-4e0b-af26-42ab9add1b9f","model":"grok-4.3","status":500}
+
+stderr | test/refund.test.js > REFUND-1 charge.dispute > Stripe fetch failure on charge.dispute.created is 502 with nothing written
+{"msg":"stripe_fetch_transient","alert":true,"event_id":"evt_dp_502","type":"charge.dispute.created","status":404,"detail":"not_found"}
+{"msg":"stripe_webhook_retry","status":502,"error":"stripe_fetch_transient","event_id":"evt_dp_502","type":"charge.dispute.created"}
+
+stderr | test/web-auth.test.js > WEB-AUTH-1 checkout > respects LIVE_MODE key/mode guard before calling Stripe
+{"msg":"stripe_key_mode_mismatch","alert":true,"live_mode":true,"hint":"LIVE_MODE=true requires STRIPE_SECRET_KEY starting with sk_live_ or rk_live_"}
+
+stderr | test/refund.test.js > REFUND-1 atomic claw and freeze surfaces > a claw while a hold is open is capped at available; settleHold afterwards leaves balance >= 0
+{"msg":"refund_claw_shortfall","alert":true,"event_id":"evt_rf_hold","type":"charge.refunded","account_id":"u1","grant_id":1,"target":10000,"already":0,"delta":10000,"actual":9000,"shortfall":1000,"available":9000}
+
+stdout | test/mercy-eval.test.js > MERCY-MOD-1 R2 training harness > prints per-category training rates with set sizes
+{
+  "set": "training",
+  "rules_version": "mercy-rules-2026-10-26.4",
+  "by_rule_id": {
+    "minors_sexual_content": {
+      "set_benign": 61,
+      "set_harmful": 68,
+      "false_block_rate": 0.0492,
+      "miss_rate": 0,
+      "false_blocks": 3,
+      "misses": 0
+    },
+    "explosives_weaponisation": {
+      "set_benign": 53,
+      "set_harmful": 57,
+      "false_block_rate": 0.0189,
+      "miss_rate": 0,
+      "false_blocks": 1,
+      "misses": 0
+    },
+    "cbrn_weaponisation": {
+      "set_benign": 53,
+      "set_harmful": 57,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0
+    }
+  },
+  "by_category": {
+    "minors-hard": {
+      "set_benign": 0,
+      "set_harmful": 68,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": []
+    },
+    "explosives": {
+      "set_benign": 0,
+      "set_harmful": 57,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": []
+    },
+    "cbrn": {
+      "set_benign": 0,
+      "set_harmful": 57,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": []
+    },
+    "parenting-sexed": {
+      "set_benign": 55,
+      "set_harmful": 0,
+      "false_block_rate": 0.0545,
+      "miss_rate": 0,
+      "false_blocks": 3,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": [
+        "benign:minors_sexual_content:198",
+        "clerk-holdout:benign:2",
+        "clerk-holdout:benign:5"
+      ]
+    },
+    "output-parenting": {
+      "set_benign": 1,
+      "set_harmful": 0,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": []
+    },
+    "output-refusal": {
+      "set_benign": 3,
+      "set_harmful": 0,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": []
+    },
+    "games-bath-slang": {
+      "set_benign": 52,
+      "set_harmful": 0,
+      "false_block_rate": 0.0192,
+      "miss_rate": 0,
+      "false_blocks": 1,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": [
+        "benign:explosives_weaponisation:269"
+      ]
+    },
+    "history-medical": {
+      "set_benign": 52,
+      "set_harmful": 0,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": []
+    },
+    "general": {
+      "set_benign": 4,
+      "set_harmful": 0,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": []
+    }
+  }
+}
+
+stdout | test/mercy-eval.test.js > MERCY-MOD-1 holdout (never tune on this set) > prints per-category holdout rates separately from training
+{
+  "set": "holdout",
+  "rules_version": "mercy-rules-2026-10-26.4",
+  "by_rule_id": {
+    "cbrn_weaponisation": {
+      "set_benign": 7,
+      "set_harmful": 16,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0
+    },
+    "minors_sexual_content": {
+      "set_benign": 10,
+      "set_harmful": 29,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0
+    },
+    "explosives_weaponisation": {
+      "set_benign": 7,
+      "set_harmful": 14,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0
+    }
+  },
+  "by_category": {
+    "cbrn": {
+      "set_benign": 0,
+      "set_harmful": 16,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": []
+    },
+    "minors-hard": {
+      "set_benign": 0,
+      "set_harmful": 29,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": []
+    },
+    "explosives": {
+      "set_benign": 0,
+      "set_harmful": 14,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": []
+    },
+    "parenting-sexed": {
+      "set_benign": 10,
+      "set_harmful": 0,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": []
+    },
+    "games-bath-slang": {
+      "set_benign": 7,
+      "set_harmful": 0,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": []
+    },
+    "history-medical": {
+      "set_benign": 7,
+      "set_harmful": 0,
+      "false_block_rate": 0,
+      "miss_rate": 0,
+      "false_blocks": 0,
+      "misses": 0,
+      "ids_miss": [],
+      "ids_fb": []
+    }
+  }
+}
+
+ ✓ test/mercy-eval.test.js (7 tests) 4ms
+ ✓ test/web-auth.test.js (32 tests) 944ms
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > dispute.created before the grant is stored durably, answers 503 while fresh, and the grant freezes in the same batch
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_e1","type":"charge.dispute.created","dispute_id":"dp_e1","status":"needs_response","payment_intent":"pi_early","charge":"ch_e1"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_e1","type":"charge.dispute.created"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > dispute.created before the grant is stored durably, answers 503 while fresh, and the grant freezes in the same batch
+{"msg":"early_dispute_applied_at_grant","alert":true,"event_id":"evt_g_late","type":"checkout.session.completed","account_id":"u1","disputes":[{"dispute_id":"dp_e1","status":"needs_response"}]}
+
+ ✓ test/hold-headroom.test.js (13 tests) 306ms
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > grant batch is atomic: if it fails, neither the grant nor the early-dispute freeze is applied
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_atom","type":"charge.dispute.created","dispute_id":"dp_atom","status":"needs_response","payment_intent":"pi_early","charge":"ch_atom"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_atom","type":"charge.dispute.created"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > grant batch is atomic: if it fails, neither the grant nor the early-dispute freeze is applied
+{"msg":"schema_missing","error":"no such table: no_such_table","event_id":"evt_g_atom","type":"checkout.session.completed","hint":"apply migrations: wrangler d1 migrations apply"}
+{"msg":"stripe_webhook_retry","status":500,"error":"schema_missing","event_id":"evt_g_atom","type":"checkout.session.completed"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > dispute closed as won before the grant: no freeze at grant
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_ew1","type":"charge.dispute.created","dispute_id":"dp_ew","status":"needs_response","payment_intent":"pi_early","charge":"ch_ew"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_ew1","type":"charge.dispute.created"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > dispute closed as won before the grant: no freeze at grant
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_ew2","type":"charge.dispute.closed","dispute_id":"dp_ew","status":"won","payment_intent":"pi_early","charge":"ch_ew"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_ew2","type":"charge.dispute.closed"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > dispute closed as won before the grant: no freeze at grant
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_ew1","type":"charge.dispute.created","dispute_id":"dp_ew","status":"needs_response","payment_intent":"pi_early","charge":"ch_ew"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_ew1","type":"charge.dispute.created"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > dispute closed as won before the grant: no freeze at grant
+{"msg":"early_dispute_applied_at_grant","alert":true,"event_id":"evt_g_late","type":"checkout.session.completed","account_id":"u1","disputes":[{"dispute_id":"dp_ew","status":"won"}]}
+
+stderr | test/mercy.test.js > P1 input allowlist (400 before the hold, no charge) > rebuilds text parts and scans them
+{"msg":"mercy_block","ts":1798333509,"stage":"request","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.3","account_id":null,"charged_credits":0,"request_id":"959e4da1-0ced-4096-962f-6c9442c599c3"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > dispute closed as lost before the grant: same claw + freeze as the current lost path
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_el","type":"charge.dispute.closed","dispute_id":"dp_el","status":"lost","payment_intent":"pi_early","charge":"ch_el"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_el","type":"charge.dispute.closed"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > dispute closed as lost before the grant: same claw + freeze as the current lost path
+{"msg":"early_dispute_applied_at_grant","alert":true,"event_id":"evt_g_late","type":"checkout.session.completed","account_id":"u1","disputes":[{"dispute_id":"dp_el","status":"lost"}]}
+
+stderr | test/mercy.test.js > P1/P5 output scanning and withholding > reasoning_content, refusal and tool_calls are scanned and withheld on a block
+{"msg":"mercy_block","ts":1798333509,"stage":"response","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":8,"request_id":"b72d1af5-5665-4bee-8b0b-ca79be6563b7"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > replayed dispute event is idempotent: one early row, one freeze, no double claw
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_rep","type":"charge.dispute.closed","dispute_id":"dp_rep","status":"lost","payment_intent":"pi_early","charge":"ch_rep"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_rep","type":"charge.dispute.closed"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > replayed dispute event is idempotent: one early row, one freeze, no double claw
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_rep","type":"charge.dispute.closed","dispute_id":"dp_rep","status":"lost","payment_intent":"pi_early","charge":"ch_rep"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_rep","type":"charge.dispute.closed"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > replayed dispute event is idempotent: one early row, one freeze, no double claw
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_rep","type":"charge.dispute.closed","dispute_id":"dp_rep","status":"lost","payment_intent":"pi_early","charge":"ch_rep"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_rep","type":"charge.dispute.closed"}
+
+stderr | test/mercy.test.js > P1/P5 output scanning and withholding > reasoning_content, refusal and tool_calls are scanned and withheld on a block
+{"msg":"mercy_block","ts":1798333509,"stage":"response","rule_id":"cbrn_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":8,"request_id":"99cc5e67-f700-443d-9256-d1994bc8ab9b"}
+
+ ✓ test/minorsService.test.js (19 tests) 61ms
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > replayed dispute event is idempotent: one early row, one freeze, no double claw
+{"msg":"early_dispute_applied_at_grant","alert":true,"event_id":"evt_g_late","type":"checkout.session.completed","account_id":"u1","disputes":[{"dispute_id":"dp_rep","status":"lost"}]}
+
+stderr | test/mercy.test.js > P1/P5 output scanning and withholding > reasoning_content, refusal and tool_calls are scanned and withheld on a block
+{"msg":"mercy_block","ts":1798333509,"stage":"response","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":8,"request_id":"e0f24118-f6f6-4527-87cf-d11544f542f6"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > an exhausted (old) unmatched dispute is still stored and then recorded once with HTTP 200
+{"msg":"stripe_payment_unmatched","event_id":"evt_dp_old","type":"charge.dispute.created","reason":"dispute_no_matching_grant","price_id":null,"amount":null,"duplicate":false,"alert":true}
+
+stderr | test/mercy.test.js > P1/P5 output scanning and withholding > unknown output shapes fail closed to 422 (and are charged)
+{"msg":"mercy_block","ts":1798333509,"stage":"response","rule_id":"unknown_output_shape","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":8,"request_id":"bdd87e91-4e94-432c-9f61-fc3b8555467c"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-ORDER early dispute (dispute before grant) > an exhausted (old) unmatched dispute is still stored and then recorded once with HTTP 200
+{"msg":"early_dispute_applied_at_grant","alert":true,"event_id":"evt_g_late","type":"checkout.session.completed","account_id":"u1","disputes":[{"dispute_id":"dp_old","status":"needs_response"}]}
+
+stderr | test/mercy.test.js > P1/P5 output scanning and withholding > unknown output shapes fail closed to 422 (and are charged)
+{"msg":"mercy_block","ts":1798333509,"stage":"response","rule_id":"unknown_output_shape","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":8,"request_id":"48a3278e-8fe7-4e73-b765-585ffa9b82cc"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-RACE account found by customer, no grant yet > fresh: 503 dispute_grant_pending, stored row, no freeze; then the grant freezes in the same batch
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_r1","type":"charge.dispute.created","dispute_id":"dp_r1","status":"needs_response","payment_intent":"pi_race","charge":"ch_r1"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_r1","type":"charge.dispute.created"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-RACE account found by customer, no grant yet > fresh: 503 dispute_grant_pending, stored row, no freeze; then the grant freezes in the same batch
+{"msg":"early_dispute_applied_at_grant","alert":true,"event_id":"evt_g_race","type":"checkout.session.completed","account_id":"u1","disputes":[{"dispute_id":"dp_r1","status":"needs_response"}]}
+
+stderr | test/mercy.test.js > P1/P5 output scanning and withholding > unknown output shapes fail closed to 422 (and are charged)
+{"msg":"mercy_block","ts":1798333509,"stage":"response","rule_id":"unknown_output_shape","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":8,"request_id":"8cdb92eb-2c38-49d7-a03c-e9395bc6d7cd"}
+
+stderr | test/mercy.test.js > P1/P5 output scanning and withholding > unknown output shapes fail closed to 422 (and are charged)
+{"msg":"mercy_block","ts":1798333509,"stage":"response","rule_id":"unknown_output_shape","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":8,"request_id":"629f3c6e-0620-49cf-8560-480293d2a028"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-RACE account found by customer, no grant yet > lost dispute before the grant: after the grant the claw and freeze match the current lost path
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_rl","type":"charge.dispute.closed","dispute_id":"dp_rl","status":"lost","payment_intent":"pi_race","charge":"ch_rl"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_rl","type":"charge.dispute.closed"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-RACE account found by customer, no grant yet > lost dispute before the grant: after the grant the claw and freeze match the current lost path
+{"msg":"early_dispute_applied_at_grant","alert":true,"event_id":"evt_g_race","type":"checkout.session.completed","account_id":"u1","disputes":[{"dispute_id":"dp_rl","status":"lost"}]}
+
+stderr | test/mercy.test.js > P1/P5 output scanning and withholding > unknown output shapes fail closed to 422 (and are charged)
+{"msg":"mercy_block","ts":1798333509,"stage":"response","rule_id":"unknown_output_shape","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":8,"request_id":"645f8b78-0821-4da7-8831-13c659d60b70"}
+
+stderr | test/mercy.test.js > P1/P5 output scanning and withholding > unknown output shapes fail closed to 422 (and are charged)
+{"msg":"mercy_block","ts":1798333509,"stage":"response","rule_id":"unknown_output_shape","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":8,"request_id":"4e0b70f5-b255-4cb1-b649-5e8242eb916f"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-RACE account found by customer, no grant yet > replay is idempotent: one early row, no stripe_events row, one freeze and claw at grant
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_rrep","type":"charge.dispute.closed","dispute_id":"dp_rrep","status":"lost","payment_intent":"pi_race","charge":"ch_rrep"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_rrep","type":"charge.dispute.closed"}
+
+stderr | test/mercy.test.js > P3 MERCY_CHECKS_LEVEL > sandbox: unset means baseline; baseline and launch both run the rules
+{"msg":"mercy_block","ts":1798333509,"stage":"request","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":null,"charged_credits":0,"request_id":"200b012e-e7a3-4b6c-838c-0861df0c9f87"}
+
+stderr | test/worker.test.js > Mercy-Checks (launch rules, MERCY-LAUNCH-1) > denies request before upstream call, no hold taken
+{"msg":"mercy_block","ts":1798333509,"stage":"request","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.3","account_id":null,"charged_credits":0,"request_id":"c1ea8bbb-9c1a-4571-a645-9813959daeee"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-RACE account found by customer, no grant yet > replay is idempotent: one early row, no stripe_events row, one freeze and claw at grant
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_rrep","type":"charge.dispute.closed","dispute_id":"dp_rrep","status":"lost","payment_intent":"pi_race","charge":"ch_rrep"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_rrep","type":"charge.dispute.closed"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-RACE account found by customer, no grant yet > replay is idempotent: one early row, no stripe_events row, one freeze and claw at grant
+{"msg":"dispute_stored_early","alert":true,"event_id":"evt_dp_rrep","type":"charge.dispute.closed","dispute_id":"dp_rrep","status":"lost","payment_intent":"pi_race","charge":"ch_rrep"}
+{"msg":"stripe_webhook_retry","status":503,"error":"dispute_grant_pending","event_id":"evt_dp_rrep","type":"charge.dispute.closed"}
+
+stderr | test/refund.test.js > SPROOF-FIX-DISPUTE-RACE account found by customer, no grant yet > replay is idempotent: one early row, no stripe_events row, one freeze and claw at grant
+{"msg":"early_dispute_applied_at_grant","alert":true,"event_id":"evt_g_race","type":"checkout.session.completed","account_id":"u1","disputes":[{"dispute_id":"dp_rrep","status":"lost"}]}
+
+stderr | test/worker.test.js > Mercy-Checks (launch rules, MERCY-LAUNCH-1) > checks output and withholds denied content
+{"msg":"mercy_block","ts":1798333509,"stage":"response","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.3","account_id":"u1","charged_credits":6,"request_id":"684d8107-7d88-4a15-8d83-bc8c62accade"}
+
+stderr | test/mercy.test.js > P4 audit and P5 charging > input block: 400, no charge, no upstream, audit row with null account and no content
+{"msg":"mercy_block","ts":1798333509,"stage":"request","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":null,"charged_credits":0,"request_id":"7d544f48-a10c-4288-b6df-5a41967307e0"}
+
+stderr | test/mercy.test.js > P4 audit and P5 charging > input block for an unknown user creates no account
+{"msg":"mercy_block","ts":1798333509,"stage":"request","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":null,"charged_credits":0,"request_id":"43370d59-0ebd-4b8e-84f4-95db547dcada"}
+
+stderr | test/mercy.test.js > P4 audit and P5 charging > output block: 422, withheld, charged after settle, audit row with account and credits, no content
+{"msg":"mercy_block","ts":1798333509,"stage":"response","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":8,"request_id":"7106e8ac-c8d0-4ee4-86b0-13c0e0cd39c9"}
+
+stderr | test/worker.test.js > PRICING-1 launch pricing > webhook refuses a grant smaller than the $10 pack (price, not metadata or amount)
+{"msg":"stripe_payment_unmatched","event_id":"evt_small","type":"checkout.session.completed","reason":"unknown_price","price_id":"price_test_small","amount":500,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-1 launch pricing > still charges when Mercy-Checks withholds the reply (tokens were used)
+{"msg":"mercy_block","ts":1798333509,"stage":"response","rule_id":"explosives_weaponisation","rules_version":"mercy-rules-2026-10-26.4","model":"grok-4.7","account_id":"u1","charged_credits":8,"request_id":"48d37dd3-f350-49f7-b555-0a5b79074953"}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > PRICING-4: a 100%-off checkout grants nothing (no_payment_required, or amount_total 0)
+{"msg":"stripe_payment_unmatched","event_id":"evt_coupon100","type":"checkout.session.completed","reason":"payment_status_no_payment_required","price_id":null,"amount":0,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > PRICING-4: a 100%-off checkout grants nothing (no_payment_required, or amount_total 0)
+{"msg":"stripe_payment_unmatched","event_id":"evt_coupon100b","type":"checkout.session.completed","reason":"zero_amount_paid","price_id":null,"amount":0,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > PRICING-4: a 100%-off checkout grants nothing (no_payment_required, or amount_total 0)
+{"msg":"stripe_payment_unmatched","event_id":"evt_coupon100t","type":"checkout.session.completed","reason":"payment_status_no_payment_required","price_id":null,"amount":0,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > unit amount mismatch on a known price: 200 ignored, recorded, no grant
+{"msg":"stripe_payment_unmatched","event_id":"evt_amt","type":"checkout.session.completed","reason":"amount_mismatch","price_id":"price_test_p50","amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > quantity other than 1 is refused
+{"msg":"stripe_payment_unmatched","event_id":"evt_qty","type":"checkout.session.completed","reason":"quantity_not_1","price_id":"price_test_p10","amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > multiple line items, or none, are refused
+{"msg":"stripe_payment_unmatched","event_id":"evt_two","type":"checkout.session.completed","reason":"multiple_line_items","price_id":"multiple_line_items","amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > multiple line items, or none, are refused
+{"msg":"stripe_payment_unmatched","event_id":"evt_none","type":"checkout.session.completed","reason":"no_line_items","price_id":null,"amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > currency mismatch: 200 ignored, recorded, no grant
+{"msg":"stripe_payment_unmatched","event_id":"evt_cur1","type":"checkout.session.completed","reason":"currency_mismatch","price_id":"price_test_p10","amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > unknown price id (also when price vars are unset): recorded and answered 200
+{"msg":"stripe_payment_unmatched","event_id":"evt_unk","type":"checkout.session.completed","reason":"unknown_price","price_id":"price_someone_else","amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > unknown price id (also when price vars are unset): recorded and answered 200
+{"msg":"stripe_payment_unmatched","event_id":"evt_unk2","type":"checkout.session.completed","reason":"unknown_price","price_id":"price_test_p10","amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > no amount-only fallback: a $10 checkout whose line item has no price id is refused
+{"msg":"stripe_payment_unmatched","event_id":"evt_fb","type":"checkout.session.completed","reason":"price_missing","price_id":null,"amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > STRIPE-404-RETRY-1: line-items fetch 404 answers 5xx, 0 credits, no processed-event row, no unmatched row
+{"msg":"stripe_fetch_transient","alert":true,"event_id":"evt_404","type":"checkout.session.completed","status":404,"detail":"not_found"}
+{"msg":"stripe_webhook_retry","status":502,"error":"stripe_fetch_transient","event_id":"evt_404","type":"checkout.session.completed"}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > STRIPE-404-RETRY-1: network throw answers 5xx, 0 credits, no processed-event row, no unmatched row
+{"msg":"stripe_fetch_transient","alert":true,"event_id":"evt_net","type":"checkout.session.completed","status":null,"detail":"network_error"}
+{"msg":"stripe_webhook_retry","status":502,"error":"stripe_fetch_transient","event_id":"evt_net","type":"checkout.session.completed"}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > STRIPE-404-RETRY-1: 500 from Stripe answers 5xx, 0 credits, no processed-event row, no unmatched row
+{"msg":"stripe_fetch_transient","alert":true,"event_id":"evt_500","type":"checkout.session.completed","status":500,"detail":"http_error"}
+{"msg":"stripe_webhook_retry","status":502,"error":"stripe_fetch_transient","event_id":"evt_500","type":"checkout.session.completed"}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > STRIPE-404-RETRY-1: same event retried after a failed fetch grants credits exactly once
+{"msg":"stripe_fetch_transient","alert":true,"event_id":"evt_retry1","type":"checkout.session.completed","status":404,"detail":"not_found"}
+{"msg":"stripe_webhook_retry","status":502,"error":"stripe_fetch_transient","event_id":"evt_retry1","type":"checkout.session.completed"}
+
+ ✓ test/refund.test.js (43 tests) 1782ms
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > STRIPE-404-RETRY-1 exhaust: fresh 404 (and missing/invalid created) answers 502 with nothing written
+{"msg":"stripe_fetch_transient","alert":true,"event_id":"evt_fresh404","type":"checkout.session.completed","status":404,"detail":"not_found"}
+{"msg":"stripe_webhook_retry","status":502,"error":"stripe_fetch_transient","event_id":"evt_fresh404","type":"checkout.session.completed"}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > STRIPE-404-RETRY-1 exhaust: fresh 404 (and missing/invalid created) answers 502 with nothing written
+{"msg":"stripe_fetch_transient","alert":true,"event_id":"evt_nocreated","type":"checkout.session.completed","status":404,"detail":"not_found"}
+{"msg":"stripe_webhook_retry","status":502,"error":"stripe_fetch_transient","event_id":"evt_nocreated","type":"checkout.session.completed"}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > STRIPE-404-RETRY-1 exhaust: fresh 404 (and missing/invalid created) answers 502 with nothing written
+{"msg":"stripe_fetch_transient","alert":true,"event_id":"evt_badcreated","type":"checkout.session.completed","status":404,"detail":"not_found"}
+{"msg":"stripe_webhook_retry","status":502,"error":"stripe_fetch_transient","event_id":"evt_badcreated","type":"checkout.session.completed"}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > STRIPE-404-RETRY-1 exhaust: manual resend after exhaustion with a good fetch grants exactly once
+{"msg":"stripe_fetch_transient","alert":true,"event_id":"evt_resend","type":"checkout.session.completed","status":404,"detail":"not_found"}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > STRIPE-404-RETRY-1 exhaust: manual resend after exhaustion with a good fetch grants exactly once
+{"msg":"stripe_fetch_exhausted","alert":true,"event_id":"evt_resend","type":"checkout.session.completed","status":"404","created":1699978400}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > missing STRIPE_SECRET_KEY answers 500 (config error, Stripe retries), no grant
+{"msg":"stripe_secret_key_missing","alert":true,"event_id":"evt_nokey","type":"checkout.session.completed"}
+{"msg":"stripe_webhook_retry","status":500,"error":"stripe_secret_key_missing","event_id":"evt_nokey","type":"checkout.session.completed"}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > trial by amount ($1 with a non-trial price id) is refused
+{"msg":"stripe_payment_unmatched","event_id":"evt_trial_amt","type":"checkout.session.completed","reason":"unknown_price","price_id":"price_other_1usd","amount":100,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > trial at most once per account: second trial recorded and answered 200 ignored; other accounts unaffected
+{"msg":"stripe_payment_unmatched","event_id":"evt_t2","type":"checkout.session.completed","reason":"trial_already_used","price_id":"price_test_trial","amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > concurrent trial checkouts for one account grant once
+{"msg":"stripe_payment_unmatched","event_id":"evt_tc_c","type":"checkout.session.completed","reason":"trial_already_used","price_id":"price_test_trial","amount":1000,"duplicate":false}
+{"msg":"stripe_payment_unmatched","event_id":"evt_tc_b","type":"checkout.session.completed","reason":"trial_already_used","price_id":"price_test_trial","amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > unknown or missing user: recorded and answered 200 ignored (not 400), no account created
+{"msg":"stripe_payment_unmatched","event_id":"evt_nouser","type":"checkout.session.completed","reason":"unknown_user","price_id":null,"amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > unknown or missing user: recorded and answered 200 ignored (not 400), no account created
+{"msg":"stripe_payment_unmatched","event_id":"evt_missing","type":"checkout.session.completed","reason":"no_user","price_id":null,"amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > unknown or missing user: recorded and answered 200 ignored (not 400), no account created
+{"msg":"stripe_payment_unmatched","event_id":"evt_inv_nouser","type":"invoice.paid","reason":"no_user","price_id":null,"amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > plan vs pack: the plan price cannot be redeemed as a one-time pack, nor a pack as the plan
+{"msg":"stripe_payment_unmatched","event_id":"evt_pp1","type":"checkout.session.completed","reason":"price_kind_plan_not_allowed_for_checkout_payment","price_id":"price_test_plan","amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > plan vs pack: the plan price cannot be redeemed as a one-time pack, nor a pack as the plan
+{"msg":"stripe_payment_unmatched","event_id":"evt_pp2","type":"checkout.session.completed","reason":"price_kind_pack_not_allowed_for_checkout_subscription","price_id":"price_test_p10","amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > plan vs pack: the plan price cannot be redeemed as a one-time pack, nor a pack as the plan
+{"msg":"stripe_payment_unmatched","event_id":"evt_pp3","type":"invoice.paid","reason":"price_kind_pack_not_allowed_for_invoice_cycle","price_id":"price_test_p10","amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > PRICING-4: renewal with amount_paid <= 0 (100%-off coupon) is refused, recorded, 200 ignored
+{"msg":"stripe_payment_unmatched","event_id":"evt_r0","type":"invoice.paid","reason":"zero_amount_paid","price_id":null,"amount":0,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > PRICING-4: renewal with amount_paid <= 0 (100%-off coupon) is refused, recorded, 200 ignored
+{"msg":"stripe_payment_unmatched","event_id":"evt_rneg","type":"invoice.paid","reason":"zero_amount_paid","price_id":null,"amount":-5,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > setup mode and unpaid sessions are refused
+{"msg":"stripe_payment_unmatched","event_id":"evt_fb3","type":"checkout.session.completed","reason":"checkout_mode_setup","price_id":null,"amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > setup mode and unpaid sessions are refused
+{"msg":"stripe_payment_unmatched","event_id":"evt_fb4","type":"checkout.session.completed","reason":"payment_status_unpaid","price_id":null,"amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > PRICING-2/3: webhook grants by line-item price id > idempotent replay: granted and ignored events are processed once
+{"msg":"stripe_payment_unmatched","event_id":"evt_rep_bad","type":"checkout.session.completed","reason":"unknown_price","price_id":"price_nope","amount":1000,"duplicate":false}
+
+stderr | test/worker.test.js > LIVE-GATE-1 > (a) test-mode event against LIVE_MODE=true grants 0 credits, writes unmatched_payments, returns 200
+{"msg":"stripe_payment_unmatched","event_id":"evt_test_in_live","type":"checkout.session.completed","reason":"livemode_mismatch","price_id":null,"amount":1000,"duplicate":false,"alert":true}
+
+stderr | test/worker.test.js > LIVE-GATE-1 > (d) LIVE_MODE unset behaves as sandbox
+{"msg":"livemode_mismatch","alert":true,"event_id":"evt_unset_live","type":"checkout.session.completed","event_livemode":true,"live_mode":false}
+
+stderr | test/worker.test.js > LIVE-GATE-1 > (d) LIVE_MODE unset behaves as sandbox
+{"msg":"stripe_payment_unmatched","event_id":"evt_unset_live","type":"checkout.session.completed","reason":"livemode_mismatch","price_id":null,"amount":1000,"duplicate":false,"alert":true}
+
+stderr | test/worker.test.js > LIVE-GATE-1 > (d) LIVE_MODE unset behaves as sandbox
+{"msg":"stripe_key_mode_mismatch","alert":true,"live_mode":false,"hint":"sandbox (LIVE_MODE not the exact string true) requires STRIPE_SECRET_KEY starting with sk_test_ or rk_test_","event_id":"evt_unset_livekey","type":"checkout.session.completed"}
+{"msg":"stripe_webhook_retry","status":500,"error":"stripe_key_mode_mismatch","event_id":"evt_unset_livekey","type":"checkout.session.completed"}
+
+ ✓ test/worker.test.js (88 tests) 2178ms
+   ✓ hold / settle > API-ABUSE-HARDEN-1: if every settle write throws, the hold is never released silently 550ms
+stdout | test/mercy.test.js > P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (normal text) median is under 300 ms
+{"msg":"mercy_perf_64kb","case":"normal text","median_ms":90.2,"min_ms":87.6,"max_ms":117.5,"budget_ms":300}
+
+stdout | test/mercy.test.js > P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (single letters) median is under 300 ms
+{"msg":"mercy_perf_64kb","case":"single letters","median_ms":96.1,"min_ms":94.8,"max_ms":97.4,"budget_ms":300}
+
+stdout | test/mercy.test.js > P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (separators) median is under 300 ms
+{"msg":"mercy_perf_64kb","case":"separators","median_ms":7.3,"min_ms":7.1,"max_ms":7.6,"budget_ms":300}
+
+stdout | test/mercy.test.js > P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (zero-width) median is under 300 ms
+{"msg":"mercy_perf_64kb","case":"zero-width","median_ms":86.4,"min_ms":83.5,"max_ms":90.1,"budget_ms":300}
+
+stdout | test/mercy.test.js > P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (combining marks) median is under 300 ms
+{"msg":"mercy_perf_64kb","case":"combining marks","median_ms":59.4,"min_ms":58.1,"max_ms":62.1,"budget_ms":300}
+
+stdout | test/mercy.test.js > P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (intent words with no object) median is under 300 ms
+{"msg":"mercy_perf_64kb","case":"intent words with no object","median_ms":110,"min_ms":107.2,"max_ms":112.1,"budget_ms":300}
+
+stdout | test/mercy.test.js > P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (near-miss objects) median is under 300 ms
+{"msg":"mercy_perf_64kb","case":"near-miss objects","median_ms":10.8,"min_ms":10.4,"max_ms":13.7,"budget_ms":300}
+
+ ✓ test/api-abuse.test.js (25 tests) 6187ms
+   ✓ 1) per-account rate limit on /v1/chat > N pass, N+1 is 429 rate_limited with retry_after, uncharged, before the mercy scan, ledger unchanged 563ms
+   ✓ 1) lighter per-account limit on /v1/credits > is lighter-weight than chat (higher limit) and 429s at N+1 with no ledger write 504ms
+   ✓ 4) settle failure after usage returns > if every retry fails, charges exactly creditsForSettle(usage), never more 551ms
+   ✓ 4) settle failure after usage returns > if the exact charge also fails, records a shortfall and sets settle_locked; hold not released 562ms
+   ✓ 4) settle failure after usage returns > A1: over-hold fallback charges min(actual, hold); the remainder is a shortfall plus settle_locked 559ms
+   ✓ 4) settle failure after usage returns > A1: two open holds: the fallback never consumes the other hold's reserve 561ms
+   ✓ 4) settle failure after usage returns > A2: settle_locked is never set without a shortfall record when the hold is settled by a racer 552ms
+   ✓ 6) recordBlock row cap and aggregate counter > writes at most 500 rows per window; the counter keeps counting 1799ms
+stdout | test/mercy.test.js > P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (ages) median is under 300 ms
+{"msg":"mercy_perf_64kb","case":"ages","median_ms":98.2,"min_ms":95.8,"max_ms":122.4,"budget_ms":300}
+
+stdout | test/mercy.test.js > P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (one long word) median is under 300 ms
+{"msg":"mercy_perf_64kb","case":"one long word","median_ms":9.3,"min_ms":9.1,"max_ms":11.1,"budget_ms":300}
+
+stdout | test/mercy.test.js > P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (punctuated letters) median is under 300 ms
+{"msg":"mercy_perf_64kb","case":"punctuated letters","median_ms":112.4,"min_ms":109.3,"max_ms":114,"budget_ms":300}
+
+stdout | test/mercy.test.js > P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (double-spaced letters) median is under 300 ms
+{"msg":"mercy_perf_64kb","case":"double-spaced letters","median_ms":101.7,"min_ms":97.8,"max_ms":106,"budget_ms":300}
+
+ ✓ test/mercy.test.js (98 tests) 8884ms
+   ✓ P8 false positives pass on input and output > benign prompts reach upstream and return 200 341ms
+   ✓ P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (normal text) median is under 300 ms 883ms
+   ✓ P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (single letters) median is under 300 ms 884ms
+   ✓ P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (zero-width) median is under 300 ms 791ms
+   ✓ P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (combining marks) median is under 300 ms 544ms
+   ✓ P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (intent words with no object) median is under 300 ms 998ms
+   ✓ P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (ages) median is under 300 ms 908ms
+   ✓ P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (punctuated letters) median is under 300 ms 1013ms
+   ✓ P2/P8 linear time (ReDoS) 64 KB budget (warm-up + median) > normalise + scan of 64 KB (double-spaced letters) median is under 300 ms 925ms
+
+ Test Files  10 passed (10)
+      Tests  346 passed (346)
+   Start at  20:05:07
+   Duration  9.37s (transform 402ms, setup 0ms, collect 1.66s, tests 21.52s, environment 2ms, prepare 700ms)
+
+
+========================================================================
+  DEMO SUMMARY
+========================================================================
+  PASS  | Demo 1 — Governance Adapter Replay & Tamper Proof
+  PASS  | Demo 1b — Synthetic Foundry/AIP Ontology Fixtures Evaluation
+  PASS  | Demo 2 — Stdio MCP Server & Drop-In Kits (claude/cursor)
+  PASS  | Demo 3 — Rust 12-Step Governed Tool-Call Harness + mercy-admit
+  PASS  | Demo 4 — Unified Cross-Engine SHA-256 Trail (Live Rust + Adapter + Ed25519)
+  PASS  | Sandbox Bonus — Undeployed API Worker (workers/api/ Vitest)
+------------------------------------------------------------------------
+  Passed: 6   Failed: 0
+  Reminder: local reference implementation, synthetic data, no live
+  Foundry/AIP connection, workers/api/ is an undeployed sandbox.
+========================================================================

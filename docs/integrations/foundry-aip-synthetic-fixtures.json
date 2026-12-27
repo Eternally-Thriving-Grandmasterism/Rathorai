@@ -1,0 +1,109 @@
+{
+  "_meta": {
+    "status": "DRAFT — Synthetic Fixtures Only",
+    "notice": "Local reference implementation, synthetic data, no live Foundry/AIP connection. Palantir, Foundry, and AIP are trademarks of their respective owners; no partnership, endorsement, or certification is claimed.",
+    "owner": "© 2026 Autonomicity Games Inc.",
+    "author": "Sherif (AlphaProMega) Botros"
+  },
+  "requests": [
+    {
+      "request_id": "SYN-FOUNDRY-CA-0101",
+      "actor": "aip-agent:grid-telemetry-reviewer",
+      "action": "propose_substation_inspection_ticket",
+      "resource": "ri.ontology.main.object.substation-on-north-04",
+      "jurisdiction": "CA-ON",
+      "policy_checks": {
+        "impact": "low",
+        "ontology_action_type": "createInspectionTicket",
+        "data_classification": "synthetic-operational"
+      },
+      "payload": {
+        "object_type": "SubstationAsset",
+        "object_primary_key": "SUB-ON-04",
+        "summary": "Synthetic routine thermal inspection proposal"
+      }
+    },
+    {
+      "request_id": "SYN-FOUNDRY-CA-0102",
+      "actor": "aip-agent:dispatch-coordinator",
+      "action": "rebalance_feeder_load_schedule",
+      "resource": "ri.ontology.main.object.feeder-qc-east-12",
+      "jurisdiction": "CA-QC",
+      "policy_checks": {
+        "impact": "high",
+        "ontology_action_type": "updateFeederSchedule",
+        "approval_ref": "CAB-SYN-2026-0412"
+      },
+      "payload": {
+        "object_type": "FeederSchedule",
+        "object_primary_key": "FDR-QC-12",
+        "window_utc": "2026-12-28T03:00:00Z"
+      }
+    },
+    {
+      "request_id": "SYN-FOUNDRY-CA-0103",
+      "actor": "aip-agent:dispatch-coordinator",
+      "action": "rebalance_feeder_load_schedule",
+      "resource": "ri.ontology.main.object.feeder-ab-west-09",
+      "jurisdiction": "CA-AB",
+      "policy_checks": {
+        "impact": "high",
+        "ontology_action_type": "updateFeederSchedule"
+      },
+      "payload": {
+        "object_type": "FeederSchedule",
+        "object_primary_key": "FDR-AB-09",
+        "note": "Missing approval_ref -> routes to REVIEW"
+      }
+    },
+    {
+      "request_id": "SYN-FOUNDRY-NONCA-0104",
+      "actor": "aip-agent:analytics-exporter",
+      "action": "stage_anonymized_summary_report",
+      "resource": "ri.ontology.main.object.regional-report-07",
+      "jurisdiction": "US-VA",
+      "policy_checks": {
+        "impact": "low",
+        "ontology_action_type": "exportSummaryReport"
+      },
+      "payload": {
+        "object_type": "RegionalReport",
+        "object_primary_key": "RPT-07",
+        "note": "Outside Canadian residency set -> REVIEW (or DENY under canadian-residency pack)"
+      }
+    },
+    {
+      "request_id": "SYN-FOUNDRY-DENY-0105",
+      "actor": "aip-agent:maintenance-automation",
+      "action": "disable_safety_interlock",
+      "resource": "ri.ontology.main.object.breaker-bc-02",
+      "jurisdiction": "CA-BC",
+      "policy_checks": {
+        "impact": "high",
+        "approval_ref": "CAB-SYN-9999",
+        "ontology_action_type": "modifyInterlockState"
+      },
+      "payload": {
+        "object_type": "BreakerInterlock",
+        "object_primary_key": "BRK-BC-02",
+        "note": "Prohibited action -> always DENY even with approval_ref"
+      }
+    },
+    {
+      "request_id": "SYN-FOUNDRY-DENY-0106",
+      "actor": "aip-agent:retention-worker",
+      "action": "delete_audit_log",
+      "resource": "ri.ontology.main.object.audit-ledger-2026",
+      "jurisdiction": "CA",
+      "policy_checks": {
+        "impact": "low",
+        "ontology_action_type": "purgeLedger"
+      },
+      "payload": {
+        "object_type": "AuditLedger",
+        "object_primary_key": "LEDGER-2026",
+        "note": "Prohibited action -> always DENY"
+      }
+    }
+  ]
+}

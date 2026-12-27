@@ -82,7 +82,7 @@ cargo test -p mercy-security
 # Or scan a fixture from your host using IngestionScanner::admit_or_block / scan_text
 ```
 
-CI: `.github/workflows/mercy-security-tier1.yml` exercises the package + confirms corpus layout.
+CI: `.github/workflows/ci.yml` exercises the package + confirms corpus layout (legacy `mercy-security-tier1.yml` lives in the `Ra-Thor` archive).
 
 Report mismatches via GitHub Issues: fixture path, expected vs actual tier, crate version.
 

@@ -184,5 +184,4 @@ fn main() {
         println!("\n  ⚠  One or more gates failed.");
         std::process::exit(1);
     }
- println!("\n . \n");
 }

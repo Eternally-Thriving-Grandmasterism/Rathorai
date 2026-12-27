@@ -82,6 +82,47 @@ npm --prefix workers/api test
 
 ---
 
-## Upcoming — Demo 4 (Bounded Follow-Up PR)
+## Demo 4 — One Tamper-Evident Trail Across Engines (Rust + Adapter + Ed25519)
 
-**Demo 4** will bridge `mercy-demo-harness` Rust `DecisionRecord` outputs directly into the `tools/foundry-adapter/` SHA-256 hash-chained audit bundle and offline verifier, proving end-to-end Rust-to-bundle tamper evidence. It is tracked as a bounded follow-up PR after v1 bootstrap sign-off (Jan 3, 2027 cutoff; roadmap fallback if deferred).
+Bridges Rust `mercy-demo-harness` / `mercy-security` `DecisionRecord` outputs directly into the `tools/foundry-adapter/` SHA-256 hash-chained audit bundle (with per-engine `source` tags: `foundry-adapter`, `mercy-security`, `mercy-demo-harness`), proves deterministic `head_hash` across repeated runs, signs and verifies with optional Ed25519 signatures, and mutates a single bridged Rust decision to prove the offline verifier catches the tamper and names the exact line.
+
+```bash
+# Option A: Standalone Demo 4 against the deterministic sample Rust trail fixture (< 1s)
+node tools/foundry-adapter/cli.js demo4
+
+# Option B: Live end-to-end Rust-to-bundle Demo 4 (< 3 min offline)
+cargo run -q -p mercy-demo-harness -- scenario --auto --trail /tmp/rathor-demo4-trail.jsonl
+node tools/foundry-adapter/cli.js demo4 --trail /tmp/rathor-demo4-trail.jsonl
+
+# Bridge manually into a directory + verify with the existing verifier
+node tools/foundry-adapter/cli.js bridge \
+  --trail /tmp/rathor-demo4-trail.jsonl \
+  --in tools/foundry-adapter/fixtures/sample-requests.json \
+  --out /tmp/rathor-demo4-bundle
+node tools/foundry-adapter/cli.js verify /tmp/rathor-demo4-bundle
+
+# Run automated Demo 4 unified-trail verification suite
+node tests/demo4-unified-trail-1.test.js
+```
+
+**Expected result:**
+- `demo4` exits `0` with `DEMO 4 OK`, printing identical `head_hash` on both runs, `VALID` on the original bundle + Ed25519 signature, and `TAMPERED / INVALID` naming the exact mutated Rust `mercy-security` line.
+- `tests/demo4-unified-trail-1.test.js` exits `0` with 100% passing checks.
+
+---
+
+## One-Command Offline Demo & Verification Runners
+
+Run every demo (Demos 1–4 + undeployed sandbox Worker tests) or the full verification suite in one offline command:
+
+```bash
+# Run Demos 1–4 + sandbox Worker checks with PASS/FAIL summary
+./scripts/demo-all.sh
+# or: make demo
+
+# Run the complete verification suite (Rust tests + clippy + Node tools + Demo 4 + Worker + claim/secrets sweep)
+./scripts/verify.sh
+# or: make verify
+```
+
+Offline recorded terminal captures for NDA/no-network walkthrough backup live under [`docs/demo-captures/`](demo-captures/README.md).

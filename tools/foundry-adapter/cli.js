@@ -23,6 +23,7 @@ var crypto = require('crypto');
 var lib = require('./lib');
 
 var FIXTURES = path.join(__dirname, 'fixtures', 'sample-requests.json');
+var RUST_TRAIL_FIXTURE = path.join(__dirname, 'fixtures', 'sample-rust-trail.jsonl');
 var MAX_BODY = 1024 * 1024;
 
 function usage() {
@@ -36,6 +37,8 @@ function usage() {
     '  node tools/foundry-adapter/cli.js replay [--keep <dir>]',
     '  node tools/foundry-adapter/cli.js serve [--port 8787] [--policy <name-or-path>]   (loopback 127.0.0.1 only)',
     '  node tools/foundry-adapter/cli.js policies',
+    '  node tools/foundry-adapter/cli.js bridge --trail <rust-trail.jsonl> --out <dir> [--in <requests.json>]',
+    '  node tools/foundry-adapter/cli.js demo4 [--trail <rust-trail.jsonl>] [--keep <dir>]',
     '',
     'Options:',
     '  --policy <name-or-path>     built-in policy pack name or JSON policy file (evaluate, export, replay, serve)',
@@ -59,7 +62,7 @@ function opt(args, name) {
 
 function flag(args, name) { return args.indexOf(name) !== -1; }
 
-var VALUE_OPTS = ['--out', '--keep', '--port', '--policy', '--sign-key', '--verify-key'];
+var VALUE_OPTS = ['--out', '--keep', '--port', '--policy', '--sign-key', '--verify-key', '--trail', '--in'];
 var BOOL_OPTS = ['--require-signature'];
 
 /* Validate flags for a command. Returns an error string or null. */
@@ -175,6 +178,163 @@ function cmdPolicies() {
   console.log('Built-in policy packs (tools/foundry-adapter/policies/):');
   packs.forEach(function (p) { console.log('  ' + p.name + '  ' + p.policy_version + (p.name === 'default-governance' ? '  (default)' : '')); });
   return 0;
+}
+
+
+function cmdBridge(args) {
+  var bad = checkFlags(args, ['--trail', '--in', '--out', '--policy', '--sign-key']);
+  if (bad) { console.error(bad); return 2; }
+  var trailFile = opt(args, '--trail');
+  var outDir = opt(args, '--out');
+  var inFile = opt(args, '--in');
+  if (!trailFile || !outDir) {
+    console.error('bridge requires --trail <rust-trail.jsonl> and --out <dir>');
+    return 2;
+  }
+  var policy = policyFromArgs(args);
+  if (!policy) return 2;
+  var signKey = opt(args, '--sign-key');
+  if (signKey) {
+    try { lib.checkPrivateKey(signKey); } catch (e) { console.error('Signing failed: ' + e.message); return 1; }
+  }
+  var requests = inFile ? readRequests(inFile) : [];
+  var trailText;
+  try { trailText = fs.readFileSync(trailFile, 'utf8'); } catch (e) {
+    console.error('Cannot read trail file ' + trailFile + ': ' + e.message);
+    return 2;
+  }
+  var b;
+  try { b = lib.writeCombinedBundle(requests, trailText, outDir, policy); } catch (e) {
+    console.error('Bridge failed: ' + e.message);
+    return 1;
+  }
+  console.log('Wrote unified bundle to ' + outDir);
+  console.log('record_count=' + b.manifest.record_count
+    + ' (foundry-adapter=' + b.counts.foundry_adapter
+    + ', mercy-security=' + b.counts.mercy_security
+    + ', mercy-demo-harness=' + b.counts.mercy_demo_harness + ')');
+  console.log('head_hash=' + b.manifest.head_hash);
+  if (signKey) {
+    var sig;
+    try { sig = lib.signBundle(outDir, signKey); } catch (e) {
+      console.error('Signing failed: ' + e.message);
+      try { fs.rmSync(path.join(outDir, lib.SIGNATURE_FILE), { force: true }); } catch (e2) { /* ignore */ }
+      return 1;
+    }
+    console.log('Wrote ' + path.join(outDir, lib.SIGNATURE_FILE) + ' (ed25519, public_key_sha256=' + sig.public_key_sha256 + ')');
+  }
+  return 0;
+}
+
+function cmdDemo4(args) {
+  var bad = checkFlags(args, ['--trail', '--in', '--keep', '--policy', '--sign-key']);
+  if (bad) { console.error(bad); return 2; }
+  var policy = policyFromArgs(args);
+  if (!policy) return 2;
+  var trailFile = opt(args, '--trail') || RUST_TRAIL_FIXTURE;
+  var inFile = opt(args, '--in') || FIXTURES;
+  var signKey = opt(args, '--sign-key');
+  var keep = opt(args, '--keep');
+  var t0 = process.hrtime.bigint();
+  var work = keep || fs.mkdtempSync(path.join(os.tmpdir(), 'rathor-demo4-'));
+  var trailText;
+  try { trailText = fs.readFileSync(trailFile, 'utf8'); } catch (e) {
+    console.error('Cannot read trail file ' + trailFile + ': ' + e.message);
+    if (!keep) fs.rmSync(work, { recursive: true, force: true });
+    return 2;
+  }
+  var requests = readRequests(inFile);
+
+  console.log('RATHOR.AI™ Demo 4: one tamper-evident trail across governance engines');
+  console.log('Local reference implementation, synthetic data, no live Foundry/AIP connection.');
+  console.log('Adapter requests: ' + inFile + ' (' + requests.length + ')');
+  console.log('Rust trail input: ' + trailFile);
+  console.log('');
+
+  var bundleDir = path.join(work, 'unified-bundle');
+  var b1;
+  try { b1 = lib.writeCombinedBundle(requests, trailText, bundleDir, policy); } catch (e) {
+    console.error('Demo 4 bridge failed: ' + e.message);
+    if (!keep) fs.rmSync(work, { recursive: true, force: true });
+    return 1;
+  }
+
+  console.log('1) Bridged combined SHA-256 hash-chained bundle');
+  console.log('   record_count=' + b1.manifest.record_count
+    + ' (foundry-adapter=' + b1.counts.foundry_adapter
+    + ', mercy-security=' + b1.counts.mercy_security
+    + ', mercy-demo-harness=' + b1.counts.mercy_demo_harness + ')');
+  console.log('   policy_version=' + b1.manifest.policy_version);
+  console.log('   head_hash=' + b1.manifest.head_hash);
+
+  var b2 = lib.buildCombinedBundle(readRequests(inFile), trailText, policy);
+  var same = b2.manifest.head_hash === b1.manifest.head_hash && b2.eventsText === b1.eventsText;
+  console.log('   second run head_hash=' + b2.manifest.head_hash + ' (' + (same ? 'identical: deterministic' : 'DIFFERENT') + ')');
+
+  /* Optional Ed25519 signature: use caller --sign-key if provided, otherwise ephemeral demo keypair */
+  var effectiveSignKey = signKey;
+  var ephemeralPubPath = null;
+  if (!effectiveSignKey) {
+    var kp = crypto.generateKeyPairSync('ed25519');
+    effectiveSignKey = path.join(work, 'demo4-ephemeral-private.pem');
+    ephemeralPubPath = path.join(work, 'demo4-ephemeral-public.pem');
+    fs.writeFileSync(effectiveSignKey, kp.privateKey.export({ type: 'pkcs8', format: 'pem' }), { mode: 0o600 });
+    fs.writeFileSync(ephemeralPubPath, kp.publicKey.export({ type: 'spki', format: 'pem' }));
+  } else {
+    ephemeralPubPath = path.join(work, 'demo4-verify-public.pem');
+    var pubFromCaller = crypto.createPublicKey(crypto.createPrivateKey(fs.readFileSync(effectiveSignKey)));
+    fs.writeFileSync(ephemeralPubPath, pubFromCaller.export({ type: 'spki', format: 'pem' }));
+  }
+  var sig = lib.signBundle(bundleDir, effectiveSignKey);
+  console.log('   Ed25519 signed: signature.json (public_key_sha256=' + sig.public_key_sha256.slice(0, 16) + '...)');
+
+  console.log('');
+  console.log('2) Verify unified bundle + Ed25519 signature offline');
+  var rb = lib.readBundleDir(bundleDir);
+  var v1 = lib.verifyBundle(rb.eventsText, rb.manifest);
+  printVerify('   original', v1);
+  var sv1 = lib.verifySignature(bundleDir, rb.manifest, { verifyKey: ephemeralPubPath, requireSignature: true });
+  console.log('   signature: ' + (sv1.valid ? 'VALID (ed25519)' : 'INVALID'));
+
+  console.log('');
+  console.log('3) Tamper test: mutate one bridged Rust mercy-security decision');
+  var lines = rb.eventsText.split('\n');
+  var rustIdx = -1;
+  for (var i = 0; i < lines.length; i++) {
+    if (!lines[i]) continue;
+    var parsed = JSON.parse(lines[i]);
+    if (parsed.source === 'mercy-security') { rustIdx = i; break; }
+  }
+  if (rustIdx === -1) {
+    console.error('Demo 4 failed: no mercy-security record found in trail to tamper-test');
+    if (!keep) fs.rmSync(work, { recursive: true, force: true });
+    return 1;
+  }
+  var tamperDir = path.join(work, 'unified-bundle-tampered');
+  fs.mkdirSync(tamperDir, { recursive: true });
+  var tamperedEv = JSON.parse(lines[rustIdx]);
+  var oldVerdict = tamperedEv.decision_record.rust_record.verdict;
+  var newVerdict = oldVerdict === 'admit' ? 'block' : 'admit';
+  tamperedEv.decision_record.rust_record.verdict = newVerdict;
+  lines[rustIdx] = lib.canonical(tamperedEv);
+  fs.writeFileSync(path.join(tamperDir, 'events.jsonl'), lines.join('\n'));
+  fs.copyFileSync(path.join(bundleDir, 'manifest.json'), path.join(tamperDir, 'manifest.json'));
+  fs.copyFileSync(path.join(bundleDir, lib.SIGNATURE_FILE), path.join(tamperDir, lib.SIGNATURE_FILE));
+  var targetLine = rustIdx + 1;
+  console.log('   mutated line ' + targetLine + ' (source=mercy-security): rust_record.verdict ' + oldVerdict + ' -> ' + newVerdict);
+  var tb = lib.readBundleDir(tamperDir);
+  var v2 = lib.verifyBundle(tb.eventsText, tb.manifest);
+  printVerify('   tampered', v2);
+  var sv2 = lib.verifySignature(tamperDir, tb.manifest, { verifyKey: ephemeralPubPath, requireSignature: true });
+  console.log('   tampered signature: ' + (sv2.valid ? 'VALID' : 'INVALID (' + sv2.problems.map(function (p) { return p.field; }).join(', ') + ')'));
+
+  var caughtTargetLine = v2.problems.some(function (p) { return p.line === targetLine; });
+  var ms = Number(process.hrtime.bigint() - t0) / 1e6;
+  console.log('');
+  var ok = v1.valid && sv1.valid && !v2.valid && !sv2.valid && caughtTargetLine && same;
+  console.log((ok ? 'DEMO 4 OK' : 'DEMO 4 FAILED') + ' in ' + ms.toFixed(0) + ' ms');
+  if (!keep) fs.rmSync(work, { recursive: true, force: true });
+  return ok ? 0 : 1;
 }
 
 function cmdReplay(args) {
@@ -354,6 +514,8 @@ function main(argv) {
     case 'replay': return cmdReplay(args);
     case 'serve': return cmdServe(args);
     case 'policies': return cmdPolicies();
+    case 'bridge': return cmdBridge(args);
+    case 'demo4': return cmdDemo4(args);
     default:
       console.log(usage());
       return cmd === undefined || cmd === '--help' || cmd === '-h' ? 0 : 2;
@@ -365,4 +527,4 @@ if (require.main === module) {
   if (code !== null) process.exitCode = code;
 }
 
-module.exports = { createServer: createServer, main: main, FIXTURES: FIXTURES };
+module.exports = { createServer: createServer, main: main, FIXTURES: FIXTURES, RUST_TRAIL_FIXTURE: RUST_TRAIL_FIXTURE };

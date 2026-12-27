@@ -41,7 +41,7 @@ If you are unsure, email **info@Rathor.ai** with a short description.
 | **Startup / Small Team** | Companies under a defined headcount / revenue threshold | Annual or one-time | Simple written commercial grant |
 | **Self-serve Small Organisation** | One organisation within the published user and revenue limits | One-time payment for 12 months, no automatic renewal | Terms of Sale accepted at checkout |
 | **Enterprise** | Larger organizations, production deployments | Custom | Negotiated scope, support, and term |
-| **Pilot → Convert** | Any organization testing fit before full license | Fixed-fee pilot (see `docs/PILOT_OFFER.md`) | Pilot fee credits toward commercial license if converted |
+| **Pilot → Convert** | Any organization testing fit before full license | Fixed-fee pilot (see [`docs/compliance/procurement/PILOT-SOW-AND-LIMITS-MEMO-2026-09-19.md`](docs/compliance/procurement/PILOT-SOW-AND-LIMITS-MEMO-2026-09-19.md)) | Pilot fee credits toward commercial license if converted |
 
 **Public envelopes (pilots / evaluations only):** [`docs/PILOT_EVALUATION_BANDS.md` (Ra-Thor archive)](https://github.com/Eternally-Thriving-Grandmasterism/Ra-Thor/blob/main/docs/PILOT_EVALUATION_BANDS.md).  
 **Self-serve prices:** published in the Terms of Sale on https://rathor.ai.  

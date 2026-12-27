@@ -176,5 +176,4 @@ fn main() {
     } else {
         println!("\n  ⚠  One or more gates failed — investigate.");
     }
- println!("\n . \n");
 }
