@@ -42,6 +42,16 @@ Top-level subcommand dispatch in `tools/rathor-cli/cli.js`:
 
 ## `INNOVATE-LOCK-1` Dogfood Packets & Recycler Ledgers
 
+### How the next-wave recycler ledger is generated
+
+The `innovate-lock --recycler-out` ledger keeps every base idea whose full text does not appear in the Cap-of-3 seed corpus. Seed titles, summaries, and kill tests quote each idea only as an excerpt of at most 80 characters (77 characters plus `...`), so base ideas longer than that never match and the raw recycler output keeps nearly all of them (for Wave N it carries all 8). The committed next-wave ledger `examples/dogfood/wave-<next>-recycled-ideas.json` is therefore derived deterministically from the committed wave base-ideas file:
+
+1. Harvest 8 base ideas into `wave-<wave>-base-ideas.json`: the first 3 summarize the work delivered in that wave, and the last 5 are concrete ideas for the next wave.
+2. Run `rathor innovate-lock --project rathorai-wave-<wave>-dogfood --ideas examples/dogfood/wave-<wave>-base-ideas.json --out <dir>` and commit `<dir>/packet.json` as `wave-<wave>-packet.json`.
+3. Write `wave-<next>-recycled-ideas.json` as `{ "schema": "INNOVATE-RECYCLER-LEDGER-1", "base_ideas": <entries 4-8 of wave-<wave>-base-ideas.json, verbatim and in order>, "recycled_count": 5 }`.
+
+From Wave G onward, every committed next-wave ledger follows this rule byte-for-byte, and `tests/dogfood-self-audit-1.test.js` asserts it.
+
 Each dogfooding wave harvests concrete improvement ideas from `Rathorai`'s own crates, tools, tests, and docs, runs them through `tools/innovate-lock/cli.js`, and commits the deterministic packet and next-wave recycler ledger under `examples/dogfood/`:
 
 - `examples/dogfood/wave-d-base-ideas.json`, `packet.json`, `wave-e-recycled-ideas.json` — Wave D baseline loop
@@ -54,3 +64,4 @@ Each dogfooding wave harvests concrete improvement ideas from `Rathorai`'s own c
 - `examples/dogfood/wave-k-base-ideas.json`, `wave-k-packet.json`, `wave-l-recycled-ideas.json` — Wave K (full unified CLI flag/subcommand parity, unified `rathor fuzz` smoke test, MCP `sbom_audit` `strictExtra: true`, deterministic `packet_sha256` recomputation across all committed wave packets, and `rathor provenance verify --keyring --as-of` rotation/revocation CLI test)
 - `examples/dogfood/wave-l-base-ideas.json`, `wave-l-packet.json`, `wave-m-recycled-ideas.json` — Wave L (negative fail-closed `rathor policy` CLI tests, `rathor verify --keyring --as-of` dogfood bundle rotation/revocation test, MCP `dogfood_audit` fuzz & SBOM provenance exposure, offline `Makefile` target parity gate, and `rathor dogfood --no-rust --json` determinism test)
 - `examples/dogfood/wave-m-base-ideas.json`, `wave-m-packet.json`, `wave-n-recycled-ideas.json` — Wave M (strict `make sbom` vendored-sync flags, negative unsigned `rathor verify --require-signature` dogfood test, pinned bench `baseline_runner_profile` & `tolerance_sources` in dogfood receipts, MCP `dogfood_audit` explicit `timestamp_utc` determinism test, and offline CI workflow parity gate)
+- `examples/dogfood/wave-n-base-ideas.json`, `wave-n-packet.json`, `wave-o-recycled-ideas.json` — Wave N (strict ISO-8601 UTC `--timestamp` validation for `rathor dogfood` and `rathor sbom`, MCP `dogfood_audit` bench `baseline_runner_profile` & `tolerance_sources` exposure, dogfood `receipts.jsonl` tamper-detection test, `make sbom` vs `rathor sbom` sha256 parity test, and documented deterministic next-wave recycler ledger rule)

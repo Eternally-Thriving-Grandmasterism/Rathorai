@@ -1,6 +1,19 @@
 #!/usr/bin/env node
 'use strict';
 
+// Wave N: strict ISO-8601 UTC timestamp check for --timestamp (YYYY-MM-DDTHH:MM:SS[.fff]Z, real calendar date).
+function isStrictIso8601Utc(value) {
+  if (typeof value !== 'string') return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,3})?Z$/.exec(value);
+  if (!m) return false;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const h = Number(m[4]), mi = Number(m[5]), s = Number(m[6]);
+  if (mo < 1 || mo > 12 || h > 23 || mi > 59 || s > 59) return false;
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const dim = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+  return d >= 1 && d <= dim;
+}
+
 // RATHOR.AI™ Offline CycloneDX 1.5 SBOM Generator & Lockfile Auditor
 // Zero external dependencies (Node built-ins only). Offline.
 // © 2026 Autonomicity Games Inc. | Author: Sherif (AlphaProMega) Botros
@@ -824,7 +837,13 @@ function main(argv) {
     else if (args[i] === '--check-vendored-sync') checkVendoredSync = true;
     else if (args[i] === '--strict-extra') strictExtra = true;
     else if (args[i] === '--refresh-vendored-lock') { refreshVendored = true; if (args[i + 1] && !args[i + 1].startsWith('--')) refreshVendoredPath = path.resolve(args[++i]); }
-    else if (args[i] === '--timestamp' && args[i + 1]) timestampUtc = args[++i];
+    else if (args[i] === '--timestamp' && args[i + 1]) {
+      timestampUtc = args[++i];
+      if (!isStrictIso8601Utc(timestampUtc)) {
+        console.error('SBOM INVALID TIMESTAMP: --timestamp ' + String(timestampUtc) + ' (expected strict ISO-8601 UTC, e.g. 2026-12-26T00:00:00Z)');
+        process.exit(2);
+      }
+    }
     else if (args[i] === '--help' || args[i] === '-h') {
       console.log('Usage: node tools/sbom/generate-sbom.js [--out <sbom.cdx.json>] [--repo <dir>] [--check] [--check-vendored-sync] [--strict-extra] [--refresh-vendored-lock [lock.json]]');
       process.exit(0);

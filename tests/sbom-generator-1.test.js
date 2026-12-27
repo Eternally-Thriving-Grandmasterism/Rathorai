@@ -477,5 +477,23 @@ test('Wave J (J4): --strict-extra fails on orphaned cargo-licenses.lock.json ent
   assert.ok(cli.stdout.includes('vendored_sync=ok'), cli.stdout);
 });
 
+// Wave N (N2): rathor sbom --timestamp rejects non-strict ISO-8601 UTC values fail closed
+{
+  const cp = require('child_process');
+  const rathor = path.join(repoRoot, 'tools', 'rathor-cli', 'cli.js');
+  for (const bad of ['nope', '2026-13-45T99:00:00Z', '2026-02-30T00:00:00Z', '2026-12-26T00:00:00+00:00']) {
+    const out = path.join(os.tmpdir(), 'rathor-sbom-bad-ts-' + process.pid + '.json');
+    try { fs.rmSync(out, { force: true }); } catch (e) {}
+    const r = cp.spawnSync(process.execPath, [rathor, 'sbom', '--out', out, '--timestamp', bad], { cwd: repoRoot, encoding: 'utf8' });
+    assert.notStrictEqual(r.status, 0, 'invalid sbom --timestamp ' + bad + ' must fail closed');
+    assert.ok(/SBOM INVALID TIMESTAMP/.test(r.stderr), 'expected SBOM INVALID TIMESTAMP: ' + r.stderr);
+    assert.ok(!fs.existsSync(out), 'invalid sbom --timestamp must not write an SBOM for ' + bad);
+  }
+  const good = cp.spawnSync(process.execPath, [rathor, 'sbom', '--check', '--timestamp', '2026-12-26T00:00:00.000Z'], { cwd: repoRoot, encoding: 'utf8' });
+  assert.strictEqual(good.status, 0, good.stderr + good.stdout);
+  passed += 1;
+  console.log('  PASS  Wave N (N2): rathor sbom --timestamp rejects non-strict ISO-8601 UTC values fail closed');
+}
+
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

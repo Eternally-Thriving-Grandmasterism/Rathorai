@@ -584,6 +584,7 @@ var TOOLS = [
         var verified = rathorVerify.verifyTarget(tmp, {});
         var sbomSt = (report.stages || []).find(function (st) { return st.name === 'sbom_lockfile_audit'; });
         var fuzzSt = (report.stages || []).find(function (st) { return st.name === 'fuzz_regression_suites'; });
+        var benchSt = (report.stages || []).find(function (st) { return st.name === 'bench_baseline_tolerance_check'; });
         return {
           ok: Boolean(report.ok) && Boolean(verified.ok),
           mode: 'node',
@@ -598,6 +599,8 @@ var TOOLS = [
           fuzz_total_cases: (fuzzSt && fuzzSt.engine_record && fuzzSt.engine_record.total_cases) || 0,
           fuzz_suites_passed: (fuzzSt && fuzzSt.engine_record && fuzzSt.engine_record.suites_passed) || 0,
           fuzz_suites_total: (fuzzSt && fuzzSt.engine_record && fuzzSt.engine_record.suites_total) || 0,
+          bench_baseline_runner_profile: (benchSt && benchSt.engine_record && benchSt.engine_record.baseline_runner_profile) || null,
+          bench_tolerance_sources: (benchSt && benchSt.engine_record && benchSt.engine_record.tolerance_sources) || [],
           verified: Boolean(verified.ok),
           verify_errors: verified.errors || []
         };

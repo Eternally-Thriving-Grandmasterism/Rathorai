@@ -1,0 +1,77 @@
+{
+  "base_ideas": [
+    {
+      "text": "Reject non-ISO-8601 rathor dogfood --timestamp and rathor sbom --timestamp values fail closed with negative CLI tests",
+      "sources": [
+        "tools/dogfood/cli.js",
+        "tools/sbom/generate-sbom.js",
+        "tests/dogfood-self-audit-1.test.js",
+        "tests/sbom-generator-1.test.js"
+      ],
+      "evidence": "Wave N made rathor dogfood and rathor sbom exit 2 on --timestamp values that are not strict ISO-8601 UTC, without writing output"
+    },
+    {
+      "text": "Expose bench_baseline_tolerance_check baseline_runner_profile and tolerance_sources in MCP dogfood_audit and assert them in tools/rathor-mcp/test.js",
+      "sources": [
+        "tools/rathor-mcp/server.js",
+        "tools/rathor-mcp/test.js",
+        "tools/dogfood/lib.js"
+      ],
+      "evidence": "Wave N surfaced bench_baseline_runner_profile and bench_tolerance_sources in MCP dogfood_audit and asserted them against tools/bench/baseline.json"
+    },
+    {
+      "text": "Add a dogfood receipts.jsonl tamper-detection test and an offline make sbom versus rathor sbom CycloneDX sha256 parity test",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "Makefile",
+        "tools/sbom/generate-sbom.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Wave N asserted rathor verify fails closed on a mutated dogfood receipts.jsonl and that make sbom and rathor sbom produce byte-identical CycloneDX output"
+    },
+    {
+      "text": "Apply strict ISO-8601 UTC calendar validation to MCP sbom_audit timestamp_utc and assert it in tools/rathor-mcp/test.js",
+      "sources": [
+        "tools/rathor-mcp/server.js",
+        "tools/rathor-mcp/test.js",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "evidence": "MCP sbom_audit calls sbomLib.auditAndBuildSbom directly and only checks Date.parse, so timestamp_utc 2026-02-30T00:00:00Z currently returns ok true"
+    },
+    {
+      "text": "Return a clear invalid timestamp_utc error from MCP dogfood_audit when rathor dogfood rejects a non-strict ISO-8601 UTC timestamp",
+      "sources": [
+        "tools/rathor-mcp/server.js",
+        "tools/rathor-mcp/test.js",
+        "tools/dogfood/cli.js"
+      ],
+      "evidence": "After Wave N strict validation, MCP dogfood_audit with timestamp_utc 2026-02-30T00:00:00Z or 2026-12-26 fails closed but reports the generic error dogfood self-audit produced no JSON report"
+    },
+    {
+      "text": "Make rathor sbom --timestamp with a missing value fail closed and add a negative CLI test in tests/sbom-generator-1.test.js",
+      "sources": [
+        "tools/sbom/generate-sbom.js",
+        "tools/rathor-cli/cli.js",
+        "tests/sbom-generator-1.test.js"
+      ],
+      "evidence": "generate-sbom.js only reads --timestamp when a following argument exists, so rathor sbom --check --timestamp with no value currently exits 0 and silently uses the current time"
+    },
+    {
+      "text": "Add a tamper-detection test asserting rathor verify fails closed when a dogfood bundle manifest.json head_hash is altered",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Replacing a dogfood manifest.json head_hash with zeros makes rathor verify report a manifest head_hash mismatch, but no dogfood self-audit test asserts manifest tamper detection"
+    },
+    {
+      "text": "Cross-check dogfood-report.json ok and stages_passed against the verified RT-RECEIPT-v1 chain in rathor verify and add a tamper test",
+      "sources": [
+        "tools/rathor-cli/verify.js",
+        "tools/dogfood/lib.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Setting ok=false in a dogfood bundle dogfood-report.json still leaves rathor verify reporting VERIFY OK, because verify checks receipts.jsonl and manifest.json but not dogfood-report.json"
+    }
+  ]
+}

@@ -744,6 +744,82 @@ try {
     assert.ok(/^\s*pull_request:/m.test(ci) && /^\s*push:/m.test(ci), 'ci.yml must trigger on push and pull_request');
   });
 
+  test('Wave N (N1): rathor dogfood --timestamp rejects non-strict ISO-8601 UTC values fail closed', () => {
+    for (const bad of ['nope', '2026-13-45T99:00:00Z', '2026-02-30T00:00:00Z', '2026-12-26T00:00:00+00:00', '2026-12-26']) {
+      const out = path.join(tmpDir, 'bad-ts-' + bad.replace(/[^0-9a-z]/gi, '_'));
+      const r = run(process.execPath, [rathorCli, 'dogfood', '--out', out, '--timestamp', bad, '--no-rust']);
+      assert.strictEqual(r.status, 2, 'invalid --timestamp ' + bad + ' must exit 2: ' + r.stderr + r.stdout);
+      assert.ok(/Invalid --timestamp/.test(r.stderr), 'expected Invalid --timestamp message: ' + r.stderr);
+      assert.ok(!fs.existsSync(path.join(out, 'receipts.jsonl')), 'invalid --timestamp must not write receipts for ' + bad);
+    }
+    const goodOut = path.join(tmpDir, 'good-ts');
+    const good = run(process.execPath, [rathorCli, 'dogfood', '--out', goodOut, '--timestamp', '2026-12-27T00:00:00Z', '--no-rust', '--json']);
+    assert.strictEqual(good.status, 0, good.stderr + good.stdout);
+    const first = JSON.parse(fs.readFileSync(path.join(goodOut, 'receipts.jsonl'), 'utf8').trim().split('\n')[0]);
+    assert.strictEqual(first.timestamp_utc, '2026-12-27T00:00:00Z');
+  });
+
+  test('Wave N (N4): rathor verify fails closed on a tampered RT-RECEIPT-v1 dogfood bundle receipts.jsonl', () => {
+    const tDir = path.join(tmpDir, 'tamper-dogfood');
+    const df = run(process.execPath, [rathorCli, 'dogfood', '--out', tDir, '--no-rust', '--json']);
+    assert.strictEqual(df.status, 0, df.stderr + df.stdout);
+    const ok = run(process.execPath, [rathorCli, 'verify', tDir, '--json']);
+    assert.strictEqual(ok.status, 0, ok.stderr + ok.stdout);
+    const rp = path.join(tDir, 'receipts.jsonl');
+    const lines = fs.readFileSync(rp, 'utf8').trim().split('\n');
+    const rec = JSON.parse(lines[0]);
+    rec.verdict = rec.verdict === 'PASS' ? 'FAIL' : 'PASS';
+    lines[0] = JSON.stringify(rec);
+    fs.writeFileSync(rp, lines.join('\n') + '\n');
+    const bad = run(process.execPath, [rathorCli, 'verify', tDir, '--json']);
+    assert.notStrictEqual(bad.status, 0, 'tampered dogfood receipts.jsonl must fail rathor verify');
+    const bj = JSON.parse(bad.stdout);
+    assert.strictEqual(bj.ok, false);
+    assert.ok(bj.errors.some((e) => /hash mismatch/.test(e)), 'expected hash mismatch: ' + bad.stdout);
+  });
+
+  test('Wave N (N5): make sbom and rathor sbom --check-vendored-sync --strict-extra produce the same CycloneDX sha256', () => {
+    const crypto = require('crypto');
+    const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+    const makeOut = '/tmp/rathorai-sbom.cdx.json';
+    const cliOut = path.join(tmpDir, 'parity-cli-sbom.cdx.json');
+    let a = null;
+    let b = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const m = run('make', ['sbom']);
+      assert.strictEqual(m.status, 0, m.stderr + m.stdout);
+      const c = run(process.execPath, [rathorCli, 'sbom', '--out', cliOut, '--check-vendored-sync', '--strict-extra']);
+      assert.strictEqual(c.status, 0, c.stderr + c.stdout);
+      a = JSON.parse(fs.readFileSync(makeOut, 'utf8'));
+      b = JSON.parse(fs.readFileSync(cliOut, 'utf8'));
+      if (a.metadata.timestamp === b.metadata.timestamp) break;
+    }
+    assert.strictEqual(a.metadata.timestamp, b.metadata.timestamp, 'SBOM timestamps must align within retries');
+    assert.strictEqual(sha(makeOut), sha(cliOut), 'make sbom and rathor sbom must produce byte-identical CycloneDX output');
+    assert.strictEqual(a.components.length, b.components.length);
+  });
+
+  test('Wave N (N6): committed next-wave recycler ledgers from Wave G onward are the verbatim last 5 entries of the wave base ideas', () => {
+    const dir = path.join(repoRoot, 'examples', 'dogfood');
+    let checked = 0;
+    for (let c = 'g'.charCodeAt(0); c < 'z'.charCodeAt(0); c++) {
+      const w = String.fromCharCode(c);
+      const next = String.fromCharCode(c + 1);
+      const basePath = path.join(dir, 'wave-' + w + '-base-ideas.json');
+      const ledgerPath = path.join(dir, 'wave-' + next + '-recycled-ideas.json');
+      if (!fs.existsSync(basePath) || !fs.existsSync(ledgerPath)) continue;
+      const base = JSON.parse(fs.readFileSync(basePath, 'utf8')).base_ideas;
+      const ledger = JSON.parse(fs.readFileSync(ledgerPath, 'utf8'));
+      assert.strictEqual(base.length, 8, 'wave-' + w + '-base-ideas.json must hold 8 base ideas');
+      const expected = { schema: 'INNOVATE-RECYCLER-LEDGER-1', base_ideas: base.slice(3), recycled_count: 5 };
+      assert.strictEqual(JSON.stringify(ledger, null, 2) + '\n', JSON.stringify(expected, null, 2) + '\n', 'wave-' + next + '-recycled-ideas.json must equal entries 4-8 of wave-' + w + '-base-ideas.json');
+      checked += 1;
+    }
+    assert.ok(checked >= 8, 'expected >= 8 derived next-wave ledgers, checked ' + checked);
+    const doc = fs.readFileSync(path.join(repoRoot, 'docs/integrations/DOGFOOD-SELF-AUDIT.md'), 'utf8');
+    assert.ok(doc.includes('How the next-wave recycler ledger is generated'), 'DOGFOOD-SELF-AUDIT.md must document the next-wave ledger rule');
+  });
+
   console.log('ALL ' + passed + ' WAVE D DOGFOOD TESTS PASSED');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });

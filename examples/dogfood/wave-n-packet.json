@@ -1,0 +1,145 @@
+{
+  "schema": "INNOVATE-LOCK-1",
+  "project": "rathorai-wave-n-dogfood",
+  "base_idea_count": 8,
+  "seeds": [
+    {
+      "rank": 1,
+      "title": "closed: Make rathor sbom --timestamp with a missing v... × Reject non-ISO-8601 rathor dogfood --timestam...",
+      "summary": "Seed from 2 base ideas: Make rathor sbom --timestamp with a missing value fail closed and add a negative CLI test in test... | Reject non-ISO-8601 rathor dogfood --timestamp and rathor sbom --timestamp values fail closed wit.... Shared themes: closed, negative, rathor, tests, timestamp.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tests/sbom-generator-1.test.js",
+        "tools/dogfood/cli.js",
+        "tools/rathor-cli/cli.js",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Make rathor sbom --timestamp with a missing value fail closed and add a negat...\" and \"Reject non-ISO-8601 rathor dogfood --timestamp and rathor sbom --timestamp va...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 2,
+      "title": "detection: Add a dogfood receipts.jsonl tamper-detection... × Add a tamper-detection test asserting rathor ...",
+      "summary": "Seed from 2 base ideas: Add a dogfood receipts.jsonl tamper-detection test and an offline make sbom versus rathor sbom Cy... | Add a tamper-detection test asserting rathor verify fails closed when a dogfood bundle manifest.j.... Shared themes: detection, dogfood, rathor, tamper.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "Makefile",
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/rathor-cli/verify.js",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Add a dogfood receipts.jsonl tamper-detection test and an offline make sbom v...\" and \"Add a tamper-detection test asserting rathor verify fails closed when a dogfo...\". Look first in \"Makefile\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 3,
+      "title": "audit: Apply strict ISO-8601 UTC calendar validation... × Return a clear invalid timestamp_utc error fr...",
+      "summary": "Seed from 2 base ideas: Apply strict ISO-8601 UTC calendar validation to MCP sbom_audit timestamp_utc and assert it in to... | Return a clear invalid timestamp_utc error from MCP dogfood_audit when rathor dogfood rejects a n.... Shared themes: audit, rathor, strict, timestamp.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tools/dogfood/cli.js",
+        "tools/rathor-mcp/server.js",
+        "tools/rathor-mcp/test.js",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Apply strict ISO-8601 UTC calendar validation to MCP sbom_audit timestamp_utc...\" and \"Return a clear invalid timestamp_utc error from MCP dogfood_audit when rathor...\". Look first in \"tools/dogfood/cli.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    }
+  ],
+  "claim_tier_gate": {
+    "passed": true,
+    "failures": []
+  },
+  "fenca_audit": {
+    "passed": true,
+    "exit_code": 0,
+    "seed_reports": [
+      {
+        "rank": 1,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 2,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 3,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      }
+    ]
+  },
+  "screen_name": {
+    "executed": false,
+    "passed": true,
+    "exit_code": 0,
+    "names": [],
+    "cast": [],
+    "output": "No new candidate names supplied."
+  },
+  "kill_test_log": [
+    {
+      "rank": 1,
+      "title": "closed: Make rathor sbom --timestamp with a missing v... × Reject non-ISO-8601 rathor dogfood --timestam...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Make rathor sbom --timestamp with a missing value fail closed and add a negat...\" and \"Reject non-ISO-8601 rathor dogfood --timestamp and rathor sbom --timestamp va...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 2,
+      "title": "detection: Add a dogfood receipts.jsonl tamper-detection... × Add a tamper-detection test asserting rathor ...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add a dogfood receipts.jsonl tamper-detection test and an offline make sbom v...\" and \"Add a tamper-detection test asserting rathor verify fails closed when a dogfo...\". Look first in \"Makefile\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 3,
+      "title": "audit: Apply strict ISO-8601 UTC calendar validation... × Return a clear invalid timestamp_utc error fr...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Apply strict ISO-8601 UTC calendar validation to MCP sbom_audit timestamp_utc...\" and \"Return a clear invalid timestamp_utc error from MCP dogfood_audit when rathor...\". Look first in \"tools/dogfood/cli.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    }
+  ],
+  "mercy_check": {
+    "required": true,
+    "status": "PENDING",
+    "reviewer": null,
+    "note": "Confirm zero cruelty, zero overclaim, and clean attribution before production."
+  },
+  "recycler_summary": {
+    "carried_forward_count": 8
+  },
+  "passed": true,
+  "failures": [],
+  "packet_sha256": "5c63568648effc5af77f1d2f6ad9a542ee7669780860872778ff48426d551000"
+}

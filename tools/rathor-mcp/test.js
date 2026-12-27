@@ -447,6 +447,9 @@ function runChild(inputBuf, env) {
   ok(/^[0-9a-f]{64}$/.test(dTs1.body.head_hash) && dTs1.body.head_hash === dTs2.body.head_hash, 'Wave M (M4): dogfood_audit explicit timestamp_utc is deterministic across calls');
   ok(!dTs3.isError && dTs3.body.head_hash !== dTs1.body.head_hash, 'Wave M (M4): dogfood_audit head_hash changes when timestamp_utc changes');
   ok(dTs1.body.head_hash !== d1.body.head_hash, 'Wave M (M4): dogfood_audit explicit timestamp_utc differs from default timestamp head_hash');
+  var benchBaseline = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'tools', 'bench', 'baseline.json'), 'utf8'));
+  ok(d1.body.bench_baseline_runner_profile && JSON.stringify(d1.body.bench_baseline_runner_profile) === JSON.stringify(benchBaseline.runner_profile), 'Wave N (N3): dogfood_audit exposes bench_baseline_runner_profile equal to pinned baseline runner_profile');
+  ok(Array.isArray(d1.body.bench_tolerance_sources) && d1.body.bench_tolerance_sources.indexOf('baseline_metric') !== -1 && JSON.stringify(d1.body.bench_tolerance_sources) === JSON.stringify(d1.body.bench_tolerance_sources.slice().sort()), 'Wave N (N3): dogfood_audit exposes sorted bench_tolerance_sources including baseline_metric');
   var sb = tc('sbom_audit');
   ok(!sb.isError && sb.body.ok === true && sb.body.status === 'PASS', 'sbom_audit passes');
   ok(sb.body.component_count === 221 && sb.body.format === 'CycloneDX-1.5', 'sbom_audit returns component counts');
