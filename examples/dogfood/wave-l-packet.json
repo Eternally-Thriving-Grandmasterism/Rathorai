@@ -1,0 +1,145 @@
+{
+  "schema": "INNOVATE-LOCK-1",
+  "project": "rathorai-wave-l-dogfood",
+  "base_idea_count": 8,
+  "seeds": [
+    {
+      "rank": 1,
+      "title": "audit: Add an offline CI workflow parity test in tes... × Add an offline Makefile target parity test an...",
+      "summary": "Seed from 2 base ideas: Add an offline CI workflow parity test in tests/dogfood-self-audit-1.test.js asserting .github/wo... | Add an offline Makefile target parity test and a unified rathor dogfood --no-rust --json determin.... Shared themes: audit, dogfood, offline, parity, tests.",
+      "claim_tier": "evidenced",
+      "sources": [
+        ".github/workflows/ci.yml",
+        "Makefile",
+        "docs/integrations/DOGFOOD-SELF-AUDIT.md",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "kill_test": "Falsify \"Add an offline CI workflow parity test in tests/dogfood-self-audit-1.test.js ...\" and \"Add an offline Makefile target parity test and a unified rathor dogfood --no-...\". Look first in \".github/workflows/ci.yml\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 2,
+      "title": "closed: Add a negative rathor verify --require-signat... × Add negative fail-closed tests for unified ra...",
+      "summary": "Seed from 2 base ideas: Add a negative rathor verify --require-signature test on an unsigned RT-RECEIPT-v1 dogfood bundle... | Add negative fail-closed tests for unified rathor policy lint, policy test, and conformance subco.... Shared themes: closed, dogfood, negative, rathor.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/adapter-sdk/cli.js",
+        "tools/rathor-cli/cli.js",
+        "tools/rathor-cli/verify.js"
+      ],
+      "kill_test": "Falsify \"Add a negative rathor verify --require-signature test on an unsigned RT-RECEI...\" and \"Add negative fail-closed tests for unified rathor policy lint, policy test, a...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    },
+    {
+      "rank": 3,
+      "title": "assert: Record deterministic baseline_runner_profile ... × Update the Makefile sbom target (or add sbom-...",
+      "summary": "Seed from 2 base ideas: Record deterministic baseline_runner_profile and tolerance_sources inside tools/dogfood/lib.js be... | Update the Makefile sbom target (or add sbom-check) to run --check-vendored-sync --strict-extra a.... Shared themes: assert, audit, check, dogfood.",
+      "claim_tier": "evidenced",
+      "sources": [
+        "Makefile",
+        "tests/dogfood-self-audit-1.test.js",
+        "tools/bench/baseline.json",
+        "tools/dogfood/lib.js",
+        "tools/sbom/generate-sbom.js"
+      ],
+      "kill_test": "Falsify \"Record deterministic baseline_runner_profile and tolerance_sources inside too...\" and \"Update the Makefile sbom target (or add sbom-check) to run --check-vendored-s...\". Look first in \"Makefile\". Quote a passage that contradicts the claim. If you find that passage, discard this seed."
+    }
+  ],
+  "claim_tier_gate": {
+    "passed": true,
+    "failures": []
+  },
+  "fenca_audit": {
+    "passed": true,
+    "exit_code": 0,
+    "seed_reports": [
+      {
+        "rank": 1,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 2,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      },
+      {
+        "rank": 3,
+        "passed": true,
+        "audit_score": 1,
+        "checks_performed": [
+          "non_empty",
+          "within_size_cap",
+          "sources_when_required",
+          "no_banned_overclaim"
+        ],
+        "reasons": []
+      }
+    ]
+  },
+  "screen_name": {
+    "executed": false,
+    "passed": true,
+    "exit_code": 0,
+    "names": [],
+    "cast": [],
+    "output": "No new candidate names supplied."
+  },
+  "kill_test_log": [
+    {
+      "rank": 1,
+      "title": "audit: Add an offline CI workflow parity test in tes... × Add an offline Makefile target parity test an...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add an offline CI workflow parity test in tests/dogfood-self-audit-1.test.js ...\" and \"Add an offline Makefile target parity test and a unified rathor dogfood --no-...\". Look first in \".github/workflows/ci.yml\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 2,
+      "title": "closed: Add a negative rathor verify --require-signat... × Add negative fail-closed tests for unified ra...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Add a negative rathor verify --require-signature test on an unsigned RT-RECEI...\" and \"Add negative fail-closed tests for unified rathor policy lint, policy test, a...\". Look first in \"tests/dogfood-self-audit-1.test.js\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    },
+    {
+      "rank": 3,
+      "title": "assert: Record deterministic baseline_runner_profile ... × Update the Makefile sbom target (or add sbom-...",
+      "claim_tier": "evidenced",
+      "kill_test": "Falsify \"Record deterministic baseline_runner_profile and tolerance_sources inside too...\" and \"Update the Makefile sbom target (or add sbom-check) to run --check-vendored-s...\". Look first in \"Makefile\". Quote a passage that contradicts the claim. If you find that passage, discard this seed.",
+      "canon_ed4_check": "PENDING",
+      "tolc8_check": "PENDING",
+      "verdict": "PENDING",
+      "notes": ""
+    }
+  ],
+  "mercy_check": {
+    "required": true,
+    "status": "PENDING",
+    "reviewer": null,
+    "note": "Confirm zero cruelty, zero overclaim, and clean attribution before production."
+  },
+  "recycler_summary": {
+    "carried_forward_count": 8
+  },
+  "passed": true,
+  "failures": [],
+  "packet_sha256": "7f395dbb8796495437b0745a642826451c022721a575fbeb2a099517d5b3e006"
+}

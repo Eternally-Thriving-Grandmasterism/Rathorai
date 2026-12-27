@@ -432,6 +432,9 @@ function runChild(inputBuf, env) {
   var d1 = tc('dogfood_audit');
   ok(!d1.isError && d1.body.ok === true && d1.body.verified === true, 'dogfood_audit passes and verifies: ' + JSON.stringify(d1.body).slice(0, 200));
   ok(d1.body.schema === 'RT-RECEIPT-v1' && d1.body.stages_passed === 9 && d1.body.stages_total === 9, 'dogfood_audit returns 9/9 RT-RECEIPT-v1 stages');
+  ok(d1.body.fuzz_total_cases >= 101 && d1.body.fuzz_suites_passed === 5 && d1.body.fuzz_suites_total === 5, 'Wave L (L3): dogfood_audit exposes fuzz_total_cases (' + d1.body.fuzz_total_cases + ') and 5/5 suites');
+  var dfTp = d1.body.sbom_third_party_license_audit;
+  ok(dfTp && dfTp.vendored_license_lock_found === true && dfTp.vendored_sync_ok === true && dfTp.unknown_count === 0 && dfTp.denied_count === 0 && dfTp.allowed_count === dfTp.dependency_count && dfTp.dependency_count >= 200, 'Wave L (L3): dogfood_audit exposes sbom_third_party_license_audit provenance');
   ok(/^[0-9a-f]{64}$/.test(d1.body.head_hash), 'dogfood_audit head_hash is sha256 hex');
   var d2 = tc('dogfood_audit');
   ok(d2.body.head_hash === d1.body.head_hash, 'dogfood_audit head_hash is deterministic across calls');

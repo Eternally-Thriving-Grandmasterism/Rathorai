@@ -1,0 +1,74 @@
+{
+  "base_ideas": [
+    {
+      "text": "Add negative fail-closed tests for unified rathor policy lint, policy test, and conformance subcommands plus rathor verify --keyring --as-of rotation and revocation CLI tests on dogfood bundles",
+      "sources": [
+        "tools/rathor-cli/cli.js",
+        "tools/adapter-sdk/cli.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Wave L verified malformed packs, contradictory fixtures, broken adapters, revoked keys, and expired --as-of all fail closed via rathor CLI"
+    },
+    {
+      "text": "Expose fuzz_regression_suites total_cases and sbom_lockfile_audit third_party_license_audit provenance in MCP dogfood_audit and assert them in tools/rathor-mcp/test.js",
+      "sources": [
+        "tools/rathor-mcp/server.js",
+        "tools/rathor-mcp/test.js",
+        "tools/dogfood/lib.js"
+      ],
+      "evidence": "Wave L surfaced fuzz_total_cases (>=101) and sbom_third_party_license_audit in MCP dogfood_audit (169/169 checks PASS)"
+    },
+    {
+      "text": "Add an offline Makefile target parity test and a unified rathor dogfood --no-rust --json determinism smoke test to tests/dogfood-self-audit-1.test.js",
+      "sources": [
+        "Makefile",
+        "docs/integrations/DOGFOOD-SELF-AUDIT.md",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Wave L verified documented make targets match Makefile recipes and --no-rust runs 9/9 stages deterministically in node-fallback mode"
+    },
+    {
+      "text": "Update the Makefile sbom target (or add sbom-check) to run --check-vendored-sync --strict-extra and assert it in tests/dogfood-self-audit-1.test.js",
+      "sources": [
+        "Makefile",
+        "tools/sbom/generate-sbom.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "Makefile sbom target currently runs generate-sbom.js --out without --check-vendored-sync --strict-extra"
+    },
+    {
+      "text": "Add a negative rathor verify --require-signature test on an unsigned RT-RECEIPT-v1 dogfood bundle in tests/dogfood-self-audit-1.test.js proving missing signatures fail closed",
+      "sources": [
+        "tools/rathor-cli/cli.js",
+        "tools/rathor-cli/verify.js",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "tests/dogfood-self-audit-1.test.js tests signed dogfood bundles with --require-signature, not unsigned bundles under --require-signature"
+    },
+    {
+      "text": "Record deterministic baseline_runner_profile and tolerance_sources inside tools/dogfood/lib.js bench_baseline_tolerance_check engine_record and assert them in tests/dogfood-self-audit-1.test.js",
+      "sources": [
+        "tools/dogfood/lib.js",
+        "tools/bench/baseline.json",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "bench_baseline_tolerance_check excludes wall-clock ops/s for determinism; recording pinned runner_profile metadata keeps receipts self-describing"
+    },
+    {
+      "text": "Assert in tools/rathor-mcp/test.js that MCP dogfood_audit respects explicit timestamp_utc deterministically and changes head_hash when timestamp_utc changes",
+      "sources": [
+        "tools/rathor-mcp/server.js",
+        "tools/rathor-mcp/test.js"
+      ],
+      "evidence": "tools/rathor-mcp/test.js tests default timestamp and invalid timestamp_utc on dogfood_audit, but not an explicit valid ISO-8601 UTC override"
+    },
+    {
+      "text": "Add an offline CI workflow parity test in tests/dogfood-self-audit-1.test.js asserting .github/workflows/ci.yml runs scripts/dogfood.sh, dogfood-self-audit-1.test.js, sbom-generator-1.test.js, and fuzz-regression-1.test.js",
+      "sources": [
+        ".github/workflows/ci.yml",
+        "tests/dogfood-self-audit-1.test.js"
+      ],
+      "evidence": "No automated test currently guards against accidentally dropping core self-audit suites from .github/workflows/ci.yml"
+    }
+  ]
+}

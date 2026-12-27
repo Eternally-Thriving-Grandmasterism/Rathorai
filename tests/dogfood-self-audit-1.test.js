@@ -561,6 +561,134 @@ try {
     assert.notStrictEqual(expV.status, 0, 'expired --as-of must fail rathor provenance verify --keyring');
   });
 
+
+  test('Wave L (L1): negative fail-closed tests for unified rathor policy lint, policy test & conformance', () => {
+    const pDir = path.join(tmpDir, 'policy-neg');
+    fs.mkdirSync(pDir, { recursive: true });
+
+    // 1. Malformed policy pack fails rathor policy lint
+    const badPack = path.join(pDir, 'bad-pack.json');
+    fs.writeFileSync(badPack, JSON.stringify({ name: 'bad', rules: [{ rule_id: 'dup' }, { rule_id: 'dup' }] }));
+    const lintRes = run(process.execPath, [rathorCli, 'policy', 'lint', badPack]);
+    assert.notStrictEqual(lintRes.status, 0, 'malformed policy pack must fail rathor policy lint');
+
+    // 2. Contradictory expected-decision fixture fails rathor policy test
+    const badFix = path.join(pDir, 'bad-fixtures.json');
+    const realFix = JSON.parse(fs.readFileSync(path.join(repoRoot, 'tools/adapter-sdk/fixtures/default-policy-fixtures.json'), 'utf8'));
+    if (Array.isArray(realFix.cases) && realFix.cases.length > 0) {
+      realFix.cases[0].expected_decision = realFix.cases[0].expected_decision === 'ALLOW' ? 'DENY' : 'ALLOW';
+    } else if (Array.isArray(realFix) && realFix.length > 0) {
+      realFix[0].expected_decision = realFix[0].expected_decision === 'ALLOW' ? 'DENY' : 'ALLOW';
+    }
+    fs.writeFileSync(badFix, JSON.stringify(realFix, null, 2));
+    const testRes = run(process.execPath, [
+      rathorCli, 'policy', 'test',
+      path.join(repoRoot, 'tools/foundry-adapter/policies/default-governance.json'),
+      badFix,
+    ]);
+    assert.notStrictEqual(testRes.status, 0, 'contradictory fixture must fail rathor policy test');
+
+    // 3. Broken adapter fails rathor policy conformance
+    const badAdapter = path.join(pDir, 'bad-adapter.js');
+    fs.writeFileSync(badAdapter, "'use strict'; module.exports = { name: 'broken-adapter', evaluate: function () { throw new Error('boom'); } };\n");
+    const confRes = run(process.execPath, [rathorCli, 'policy', 'conformance', badAdapter]);
+    assert.notStrictEqual(confRes.status, 0, 'broken adapter must fail rathor policy conformance');
+  });
+
+  test('Wave L (L2): unified rathor verify --keyring --as-of --require-signature rotation & revocation on dogfood bundle', () => {
+    const prov = require(path.join(repoRoot, 'tools/provenance/lib.js'));
+    const vTmp = path.join(tmpDir, 'verify-keyring-dogfood');
+    const bDir = path.join(vTmp, 'bundle');
+    fs.mkdirSync(vTmp, { recursive: true });
+
+    const k1 = prov.generateEd25519Keypair({ key_id: 'wl-k1', status: 'rotated', not_before_utc: '2026-01-01T00:00:00Z', expires_at_utc: '2028-01-01T00:00:00Z' });
+    const k2 = prov.generateEd25519Keypair({ key_id: 'wl-k2', status: 'active', rotated_from: 'wl-k1', not_before_utc: '2026-01-01T00:00:00Z', expires_at_utc: '2028-01-01T00:00:00Z' });
+    const k2Priv = path.join(vTmp, 'wl-k2.private.pem');
+    fs.writeFileSync(k2Priv, k2.private_key_pem, 'utf8');
+
+    const df = run(process.execPath, [
+      rathorCli, 'dogfood', '--out', bDir, '--no-rust',
+      '--sign-key', k2Priv, '--key-id', 'wl-k2', '--json',
+    ]);
+    assert.strictEqual(df.status, 0, df.stderr + df.stdout);
+
+    const krOk = path.join(vTmp, 'keyring-ok.json');
+    fs.writeFileSync(krOk, JSON.stringify(prov.buildKeyring([k1.keyring_entry, k2.keyring_entry]), null, 2));
+    const vOk = run(process.execPath, [
+      rathorCli, 'verify', bDir,
+      '--keyring', krOk, '--as-of', '2026-12-27T00:00:00Z', '--require-signature', '--json',
+    ]);
+    assert.strictEqual(vOk.status, 0, vOk.stderr + vOk.stdout);
+    assert.strictEqual(JSON.parse(vOk.stdout).ok, true);
+
+    // Revoked key fails closed
+    const k2Rev = Object.assign({}, k2.keyring_entry, { status: 'revoked', revoked_at_utc: '2026-12-01T00:00:00Z' });
+    const krRev = path.join(vTmp, 'keyring-revoked.json');
+    fs.writeFileSync(krRev, JSON.stringify(prov.buildKeyring([k1.keyring_entry, k2Rev]), null, 2));
+    const vRev = run(process.execPath, [
+      rathorCli, 'verify', bDir,
+      '--keyring', krRev, '--as-of', '2026-12-27T00:00:00Z', '--require-signature', '--json',
+    ]);
+    assert.notStrictEqual(vRev.status, 0, 'revoked key must fail rathor verify --keyring');
+
+    // Expired --as-of fails closed
+    const vExp = run(process.execPath, [
+      rathorCli, 'verify', bDir,
+      '--keyring', krOk, '--as-of', '2029-01-01T00:00:00Z', '--require-signature', '--json',
+    ]);
+    assert.notStrictEqual(vExp.status, 0, 'expired --as-of must fail rathor verify --keyring');
+  });
+
+  test('Wave L (L4): offline Makefile target parity matches documented make targets and scripts/dogfood.sh', () => {
+    const mk = fs.readFileSync(path.join(repoRoot, 'Makefile'), 'utf8');
+    const phonyMatch = mk.match(/^\.PHONY:\s*(.+)$/m);
+    assert.ok(phonyMatch, 'Makefile must declare .PHONY targets');
+    const phony = new Set(phonyMatch[1].trim().split(/\s+/));
+    const targets = new Set();
+    const tRe = /^([a-zA-Z0-9_-]+):/gm;
+    let m;
+    while ((m = tRe.exec(mk)) !== null) targets.add(m[1]);
+
+    const docFiles = ['docs/integrations/DOGFOOD-SELF-AUDIT.md', 'README.md'];
+    const docTargets = new Set();
+    for (const rel of docFiles) {
+      const txt = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+      const mRe = /\bmake\s+([a-z][a-z0-9_-]*)\b/g;
+      let mm;
+      while ((mm = mRe.exec(txt)) !== null) {
+        if (phony.has(mm[1]) || targets.has(mm[1]) || mm[1] === 'dogfood' || mm[1] === 'verify' || mm[1] === 'demo') {
+          docTargets.add(mm[1]);
+        }
+      }
+    }
+    assert.ok(docTargets.has('dogfood'), 'DOGFOOD-SELF-AUDIT.md must document make dogfood');
+    for (const t of docTargets) {
+      assert.ok(targets.has(t), 'Makefile missing documented target: ' + t);
+      assert.ok(phony.has(t), 'Makefile .PHONY missing documented target: ' + t);
+    }
+    const dogfoodRecipe = mk.match(/^dogfood:\s*\r?\n((?:\t.*\r?\n?)+)/m);
+    assert.ok(dogfoodRecipe && dogfoodRecipe[1].includes('./scripts/dogfood.sh'), 'Makefile dogfood target must invoke ./scripts/dogfood.sh');
+  });
+
+  test('Wave L (L5): unified rathor dogfood --no-rust --json runs deterministically in node-fallback mode', () => {
+    const nr1 = path.join(tmpDir, 'norust-1');
+    const nr2 = path.join(tmpDir, 'norust-2');
+    const r1 = run(process.execPath, [rathorCli, 'dogfood', '--out', nr1, '--no-rust', '--json']);
+    const r2 = run(process.execPath, [rathorCli, 'dogfood', '--out', nr2, '--no-rust', '--json']);
+    assert.strictEqual(r1.status, 0, r1.stderr + r1.stdout);
+    assert.strictEqual(r2.status, 0, r2.stderr + r2.stdout);
+    const j1 = JSON.parse(r1.stdout);
+    const j2 = JSON.parse(r2.stdout);
+    assert.strictEqual(j1.ok, true);
+    assert.strictEqual(j1.stages_passed, 9);
+    assert.strictEqual(j1.stages_total, 9);
+    assert.strictEqual(j1.head_hash, j2.head_hash, '--no-rust head_hash must be byte-identical across runs');
+    const fencaSt = j1.stages.find((s) => s.name === 'fenca_docs_audit');
+    const councilSt = j1.stages.find((s) => s.name === 'council_admission_vote');
+    assert.strictEqual(fencaSt && fencaSt.engine_record && fencaSt.engine_record.mode, 'node-fallback');
+    assert.strictEqual(councilSt && councilSt.engine_record && councilSt.engine_record.mode, 'node-fallback');
+  });
+
   console.log('ALL ' + passed + ' WAVE D DOGFOOD TESTS PASSED');
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
