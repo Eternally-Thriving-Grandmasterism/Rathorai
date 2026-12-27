@@ -89,6 +89,9 @@ jobs:
       - name: Foundation — Node test runner with quarantine (every tests/*.test.js)
         run: node tests/run-node-tests.js
 
+      - name: Foundation — AHP-EVIDENCE-1 lexical claim-support fixture walk
+        run: node tests/ahp-evidence-1.test.js
+
   workers-api-sandbox:
     name: Sandbox API Worker (vitest)
     runs-on: ubuntu-latest

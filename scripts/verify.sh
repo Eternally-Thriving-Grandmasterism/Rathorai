@@ -90,6 +90,9 @@ run_check "Foundation — Node test runner with quarantine (every tests/*.test.j
 run_check "Foundation — Documentation internal-link & TOML integrity (scripts/validate-docs.py)" \
   python3 scripts/validate-docs.py
 
+run_check "Foundation — AHP-EVIDENCE-1 lexical claim-support fixture walk" \
+  node tests/ahp-evidence-1.test.js
+
 echo "========================================================================"
 echo "  VERIFICATION SUMMARY"
 echo "========================================================================"
