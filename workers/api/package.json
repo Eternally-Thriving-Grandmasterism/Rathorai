@@ -6,7 +6,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "sql.js": "^1.15.1",
+    "sql.js": "^1.17.0",
     "vitest": "^2.1.9"
   }
 }
