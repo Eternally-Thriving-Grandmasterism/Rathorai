@@ -2,6 +2,8 @@
 
 **Rathor.ai** (formerly Ra-Thor) is an AI system providing deterministic governance evaluation, admission-gate scanning, and tamper-evident SHA-256 hash-chained audit bundles for AI agent tool calls.
 
+**Positioning (as posted on X on Dec 2, 2026):** Ra-Thor / Rathor.ai is source-available research software from Autonomicity Games Inc. It is an inspectable admission layer that sits in front of models an agent already runs. Rathor.ai is not an AI model.
+
 - **Owner:** Autonomicity Games Inc. (`© 2026 Autonomicity Games Inc.`)
 - **Author:** Sherif (AlphaProMega) Botros
 - **Trademark:** RATHOR.AI™ is a trademark of Autonomicity Games Inc.
