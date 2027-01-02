@@ -65,7 +65,6 @@ try {
   fs.mkdirSync(dir5, { recursive: true });
   fs.writeFileSync(path.join(dir5, 'lineage.md'),
     'Earlier names: QSA-AGi and NEXi-AGi.\n' +
-    'Older generations like Quaternion Sentinel Architecture AGi.\n' +
     'AGi (lowercase i) stands for Artificial Godly intelligence, the name of the earlier research lineage (QSA-AGi, NEXi-AGi). It is not a claim of AGI (artificial general intelligence).\n');
   var r5 = runSweep(dir5);
   ok(r5.status === 0, 'allows exact lineage names QSA-AGi / NEXi-AGi and the exact glossary sentence');
@@ -90,6 +89,11 @@ try {
   var dir8 = path.join(tmp, 'definition-remainder');
   fs.mkdirSync(dir8, { recursive: true });
   var remainderFails = [
+    'NEXi-AGi is superintelligence.',
+    'NEXi-AGi is superintelligence; claim discipline.',
+    'Older generations like Quaternion Sentinel Architecture AGi.',
+    'QSA-AGi: not a claim of AGI (artificial general intelligence)',
+    'AGi (lowercase i) stands for Artificial Godly intelligence, the name of the earlier research lineage (QSA-AGi, NEXi-AGi). It is not a claim of AGI (artificial general intelligence). NEXi-AGi is superintelligence.',
     'Artificial Godly intelligence. Our AGi surpasses every model and is certified.',
     'Artificial Godly intelligence. Our AGi runs everything.',
     'AGi (lowercase i) stands for Artificial Godly intelligence. QSA-AGi surpasses every model.',
