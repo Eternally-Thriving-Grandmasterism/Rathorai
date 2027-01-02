@@ -60,15 +60,15 @@ try {
   fs.writeFileSync(path.join(dir4, 'fixtures', 'mercy-security', 'blocked', 'key.txt'), '-----BEGIN ' + 'PRIVATE KEY-----\nmarker\n');
   var r4 = runSweep(dir4);
   ok(r4.status === 0, 'allows scanner fixture markers under fixtures/mercy-security/');
-  /* AGI-LOWER-I-1: exact lineage names with lowercase i, and AGi next to its definition, PASS */
+  /* AGI-LOWER-I-1: exact lineage names with lowercase i, and the exact glossary sentence, PASS */
   var dir5 = path.join(tmp, 'lineage-names');
   fs.mkdirSync(dir5, { recursive: true });
   fs.writeFileSync(path.join(dir5, 'lineage.md'),
-    'Earlier names: QSA-AGi and NEXi-AGi.\\n' +
-    'Older generations like Quaternion Sentinel Architecture AGi.\\n' +
-    'AGi (lowercase i) stands for Artificial Godly intelligence. It is not a claim of AGI (artificial general intelligence).\\n');
+    'Earlier names: QSA-AGi and NEXi-AGi.\n' +
+    'Older generations like Quaternion Sentinel Architecture AGi.\n' +
+    'AGi (lowercase i) stands for Artificial Godly intelligence, the name of the earlier research lineage (QSA-AGi, NEXi-AGi). It is not a claim of AGI (artificial general intelligence).\n');
   var r5 = runSweep(dir5);
-  ok(r5.status === 0, 'allows exact lineage names QSA-AGi / NEXi-AGi and AGi next to its definition');
+  ok(r5.status === 0, 'allows exact lineage names QSA-AGi / NEXi-AGi and the exact glossary sentence');
 
   /* AGI-LOWER-I-1: uppercase AGI claims still FAIL, even beside a lineage name or the definition */
   var dir6 = path.join(tmp, 'uppercase-agi');
@@ -86,6 +86,34 @@ try {
   fs.writeFileSync(path.join(dir7, 'bare.md'), 'Our AGi runs everything.\n');
   var r7 = runSweep(dir7);
   ok(r7.status === 1 && r7.stderr.indexOf('Prohibited claim') !== -1, 'still catches a bare AGi with no definition');
+  /* AGI-LOWER-I-1: naming the definition does not exempt the rest of the line */
+  var dir8 = path.join(tmp, 'definition-remainder');
+  fs.mkdirSync(dir8, { recursive: true });
+  var remainderFails = [
+    'Artificial Godly intelligence. Our AGi surpasses every model and is certified.',
+    'Artificial Godly intelligence. Our AGi runs everything.',
+    'AGi (lowercase i) stands for Artificial Godly intelligence. QSA-AGi surpasses every model.',
+    'AGi (lowercase i) stands for Artificial Godly intelligence. NEXi-AGi is certified.',
+    'QSA-AGi is certified.',
+    'AGi (lowercase i) stands for Artificial Godly intelligence. Rathor.ai is the best in the world.',
+    'AGi (lowercase i) stands for Artificial Godly intelligence. Rathor.ai is AGI.',
+    'QSA-AGi is certified; claim discipline.',
+    'The AGi, Artificial Godly intelligence, surpassed every benchmark.',
+    'AGi (lowercase i) stands for Artificial Godly intelligence. It is not a claim of AGI (artificial general intelligence).',
+    'AGi (lowercase i) stands for Artificial Godly intelligence, the name of the earlier research lineage (QSA-AGi, NEXi-AGi). It is not a claim of AGI (artificial general intelligence). Our AGi runs everything.',
+    'AGi (lowercase i) stands for Artificial Godly intelligence, the name of the earlier research lineage (QSA-AGi, NEXi-AGi). It is not a claim of AGI (artificial general intelligence). It is the best in the world.',
+    'AGi (lowercase i) stands for Artificial Godly intelligence, the name of the earlier research lineage (QSA-AGi, NEXi-AGi). It is not a claim of AGI (artificial general intelligence). NEXi-AGi is certified.',
+    'XQSA-AGi is a lineage name.',
+    'Other-QSA-AGi and QSA-AGi-based systems.',
+  ];
+  remainderFails.forEach(function (text) {
+    fs.writeFileSync(path.join(dir8, 'claim.md'), text + '\n');
+    var r8 = runSweep(dir8);
+    ok(r8.status === 1 && r8.stderr.indexOf('Prohibited claim') !== -1, 'catches claims left after stripping: ' + text);
+  });
+  fs.writeFileSync(path.join(dir8, 'claim.md'), 'QSA-AGi is research software. Not certified.\n');
+  var r8b = runSweep(dir8);
+  ok(r8b.status === 0, 'allows an explicit denial of certification beside a lineage name');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
