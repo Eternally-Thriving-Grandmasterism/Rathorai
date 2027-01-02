@@ -1,5 +1,7 @@
 # Lineage — `Rathorai` Flagship Monorepo
 
+AGi (lowercase i) stands for Artificial Godly intelligence, the name of the earlier research lineage (QSA-AGi, NEXi-AGi). It is not a claim of AGI (artificial general intelligence).
+
 **Copyright (c) 2026 Autonomicity Games Inc.** | **Author:** Sherif (AlphaProMega) Botros
 
 `Eternally-Thriving-Grandmasterism/Rathorai` is the distilled, 100%-green v1 governance-and-audit flagship monorepo extracted from the untouched lineage archive:

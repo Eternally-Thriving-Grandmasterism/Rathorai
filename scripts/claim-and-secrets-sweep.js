@@ -60,6 +60,52 @@ var CLAIM_ALLOW_RE = new RegExp([
   'demonstrate Combined AGSi\\.'
 ].join('|'), 'i');
 
+/* AGI-LOWER-I-1 (Mate, Jan 1 2027, 7:37 PM ET: "AGi with lower case i is Artificial Godly intelligence."):
+ * narrow, case-sensitive allowance. Only these exact tokens are set aside before the claim checks:
+ * the lineage names "QSA-AGi" and "NEXi-AGi", and the exact glossary sentence from docs/LINEAGE.md. Every other check runs
+ * on the rest of the line. A bare "AGi" is never excused because the definition appears on the same line.
+ * Needs Council review. */
+var AGI_GLOSSARY_SENTENCE = 'AGi (lowercase i) stands for Artificial Godly intelligence, the name of the earlier research lineage (QSA-AGi, NEXi-AGi). It is not a claim of AGI (artificial general intelligence).';
+var AGI_LINEAGE_NAMES_RE = /(?<![A-Za-z0-9_-])(?:QSA-AGi|NEXi-AGi)(?![A-Za-z0-9_-])/g;
+function stripAllowedAGi(line) {
+  var parts = [];
+  var from = 0;
+  while (true) {
+    var at = line.indexOf(AGI_GLOSSARY_SENTENCE, from);
+    if (at === -1) break;
+    var end = at + AGI_GLOSSARY_SENTENCE.length;
+    var before = at > 0 ? line[at - 1] : '';
+    var after = end < line.length ? line[end] : '';
+    if (/[A-Za-z0-9_-]/.test(before) || /[A-Za-z0-9_-]/.test(after)) {
+      parts.push(line.slice(from, end));
+    } else {
+      parts.push(line.slice(from, at));
+      parts.push(null);
+    }
+    from = end;
+  }
+  parts.push(line.slice(from));
+  return parts.map(function (part) {
+    return part === null ? ' ' : part.replace(AGI_LINEAGE_NAMES_RE, ' ');
+  }).join('');
+}
+
+/* Certification, superiority and superintelligence claims on a line that uses, or mentions, the AGi lineage or its definition.
+ * Runs on what is left after stripping; line-wide claim allowances do not exempt these. */
+var AGI_CONTEXT_RE = /Artificial Godly intelligence|\b(?:QSA-AGi|NEXi-AGi|Quaternion Sentinel Architecture AGi)\b/;
+var AGI_EXTRA_CLAIM_RE = /\b(?:certified|certifies|certify|certification|conformant|surpass(?:es|ed|ing)?|outperforms?|outperformed|unrivalled|unrivaled|unparalleled|unbeatable|world[- ]class|best[- ]in[- ](?:class|the[- ]world)|state[- ]of[- ]the[- ]art|greatest|smartest|most (?:powerful|advanced|intelligent)|number one|the best|super[- ]?intelligen(?:ce|ces|t)|sentient|conscious|self[- ]aware|general[- ]intelligence|godlike|leading|guaranteed|officially[- ]approved|beats[- ]every)\b/gi;
+/* Explicit negative wording is not a claim, e.g. "Not certified" or "No certification". */
+function hasExtraAGiClaim(rest) {
+  var m;
+  AGI_EXTRA_CLAIM_RE.lastIndex = 0;
+  while ((m = AGI_EXTRA_CLAIM_RE.exec(rest)) !== null) {
+    var before = rest.slice(0, m.index);
+    if (/\b(?:not|no|never|without)\s+(?:(?:a|an|any)\s+)?$/i.test(before)) continue;
+    return true;
+  }
+  return false;
+}
+
 var SECRET_PATTERNS = [
   { name: 'private-key-header', re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/ },
   { name: 'github-classic-token', re: /\bghp_[A-Za-z0-9]{36}\b/ },
@@ -112,7 +158,9 @@ files.forEach(function (f) {
       if (SLOGAN_RE.test(line) && !SLOGAN_ALLOW_RE.test(line)) {
         sloganHits.push(f.rel + ':' + ln + ': ' + line.trim());
       }
-      if (CLAIM_RE.test(line) && !CLAIM_ALLOW_RE.test(line.trim())) {
+      var rest = stripAllowedAGi(line);
+      var extraClaim = AGI_CONTEXT_RE.test(line) && hasExtraAGiClaim(rest);
+      if ((CLAIM_RE.test(rest) && !CLAIM_ALLOW_RE.test(rest.trim())) || extraClaim) {
         claimHits.push(f.rel + ':' + ln + ': ' + line.trim());
       }
     }
