@@ -109,6 +109,12 @@ try {
     'AGi (lowercase i) stands for Artificial Godly intelligence, the name of the earlier research lineage (QSA-AGi, NEXi-AGi). It is not a claim of AGI (artificial general intelligence). NEXi-AGi is certified.',
     'XQSA-AGi is a lineage name.',
     'Other-QSA-AGi and QSA-AGi-based systems.',
+    'NEXi-AGi is sentient.',
+    'NEXi-AGi is conscious and self-aware.',
+    'NEXi-AGi achieved general intelligence.',
+    'NEXi-AGi is godlike intelligence.',
+    'QSA-AGi is the leading system.',
+    'AGi (lowercase i) stands for Artificial Godly intelligence, the name of the earlier research lineage (QSA-AGi, NEXi-AGi). It is not a claim of AGI (artificial general intelligence). Rathor.ai is conscious.',
   ];
   remainderFails.forEach(function (text) {
     fs.writeFileSync(path.join(dir8, 'claim.md'), text + '\n');

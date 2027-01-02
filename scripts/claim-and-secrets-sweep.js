@@ -93,7 +93,7 @@ function stripAllowedAGi(line) {
 /* Certification, superiority and superintelligence claims on a line that uses, or mentions, the AGi lineage or its definition.
  * Runs on what is left after stripping; line-wide claim allowances do not exempt these. */
 var AGI_CONTEXT_RE = /Artificial Godly intelligence|\b(?:QSA-AGi|NEXi-AGi|Quaternion Sentinel Architecture AGi)\b/;
-var AGI_EXTRA_CLAIM_RE = /\b(?:certified|certifies|certify|certification|conformant|surpass(?:es|ed|ing)?|outperforms?|outperformed|unrivalled|unrivaled|unparalleled|unbeatable|world[- ]class|best[- ]in[- ](?:class|the[- ]world)|state[- ]of[- ]the[- ]art|greatest|smartest|most (?:powerful|advanced|intelligent)|number one|the best|super[- ]?intelligen(?:ce|ces|t))\b/gi;
+var AGI_EXTRA_CLAIM_RE = /\b(?:certified|certifies|certify|certification|conformant|surpass(?:es|ed|ing)?|outperforms?|outperformed|unrivalled|unrivaled|unparalleled|unbeatable|world[- ]class|best[- ]in[- ](?:class|the[- ]world)|state[- ]of[- ]the[- ]art|greatest|smartest|most (?:powerful|advanced|intelligent)|number one|the best|super[- ]?intelligen(?:ce|ces|t)|sentient|conscious|self[- ]aware|general[- ]intelligence|godlike|leading|guaranteed|officially[- ]approved|beats[- ]every)\b/gi;
 /* Explicit negative wording is not a claim, e.g. "Not certified" or "No certification". */
 function hasExtraAGiClaim(rest) {
   var m;
