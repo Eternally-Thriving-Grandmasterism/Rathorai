@@ -60,6 +60,25 @@ var CLAIM_ALLOW_RE = new RegExp([
   'demonstrate Combined AGSi\\.'
 ].join('|'), 'i');
 
+/* AGI-LOWER-I-1 (Mate, Jan 1 2027, 7:37 PM ET: "AGi with lower case i is Artificial Godly intelligence."):
+ * narrow, case-sensitive allowance for the lineage names. Only these exact spellings are set aside
+ * before the claim check: "QSA-AGi", "NEXi-AGi", "Quaternion Sentinel Architecture AGi" (Mate's quoted
+ * expansion of QSA-AGi), and a standalone "AGi" on a line that also carries its definition
+ * "Artificial Godly intelligence", plus that note's exact disclaimer "not a claim of AGI (artificial
+ * general intelligence)". Any other uppercase "AGI" (e.g. "achieved AGI", "is AGI") is still flagged.
+ * Needs Council review. */
+var AGI_LINEAGE_NAMES_RE = /\b(?:QSA-AGi|NEXi-AGi|Quaternion Sentinel Architecture AGi)\b/g;
+var AGI_DEFINITION = 'Artificial Godly intelligence';
+function stripAllowedAGi(line) {
+  var s = line.replace(AGI_LINEAGE_NAMES_RE, '');
+  if (s.indexOf(AGI_DEFINITION) !== -1) {
+    s = s.replace(/\bAGi\b/g, '');
+    /* the glossary note's own disclaimer, exact phrase only */
+    s = s.replace(/\bnot a claim of AGI \(artificial general intelligence\)/g, '');
+  }
+  return s;
+}
+
 var SECRET_PATTERNS = [
   { name: 'private-key-header', re: /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/ },
   { name: 'github-classic-token', re: /\bghp_[A-Za-z0-9]{36}\b/ },
@@ -112,7 +131,7 @@ files.forEach(function (f) {
       if (SLOGAN_RE.test(line) && !SLOGAN_ALLOW_RE.test(line)) {
         sloganHits.push(f.rel + ':' + ln + ': ' + line.trim());
       }
-      if (CLAIM_RE.test(line) && !CLAIM_ALLOW_RE.test(line.trim())) {
+      if (CLAIM_RE.test(stripAllowedAGi(line)) && !CLAIM_ALLOW_RE.test(line.trim())) {
         claimHits.push(f.rel + ':' + ln + ': ' + line.trim());
       }
     }

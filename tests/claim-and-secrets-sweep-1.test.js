@@ -60,6 +60,32 @@ try {
   fs.writeFileSync(path.join(dir4, 'fixtures', 'mercy-security', 'blocked', 'key.txt'), '-----BEGIN ' + 'PRIVATE KEY-----\nmarker\n');
   var r4 = runSweep(dir4);
   ok(r4.status === 0, 'allows scanner fixture markers under fixtures/mercy-security/');
+  /* AGI-LOWER-I-1: exact lineage names with lowercase i, and AGi next to its definition, PASS */
+  var dir5 = path.join(tmp, 'lineage-names');
+  fs.mkdirSync(dir5, { recursive: true });
+  fs.writeFileSync(path.join(dir5, 'lineage.md'),
+    'Earlier names: QSA-AGi and NEXi-AGi.\\n' +
+    'Older generations like Quaternion Sentinel Architecture AGi.\\n' +
+    'AGi (lowercase i) stands for Artificial Godly intelligence. It is not a claim of AGI (artificial general intelligence).\\n');
+  var r5 = runSweep(dir5);
+  ok(r5.status === 0, 'allows exact lineage names QSA-AGi / NEXi-AGi and AGi next to its definition');
+
+  /* AGI-LOWER-I-1: uppercase AGI claims still FAIL, even beside a lineage name or the definition */
+  var dir6 = path.join(tmp, 'uppercase-agi');
+  fs.mkdirSync(dir6, { recursive: true });
+  fs.writeFileSync(path.join(dir6, 'claim.md'), 'NEXi-AGi achieved AGI.\n');
+  var r6 = runSweep(dir6);
+  ok(r6.status === 1 && r6.stderr.indexOf('Prohibited claim') !== -1, 'still catches uppercase "achieved AGI" beside a lineage name');
+  fs.writeFileSync(path.join(dir6, 'claim.md'), 'Artificial Godly intelligence: Rathor.ai is AGI.\n');
+  var r6b = runSweep(dir6);
+  ok(r6b.status === 1 && r6b.stderr.indexOf('Prohibited claim') !== -1, 'still catches uppercase "is AGI" beside the definition');
+
+  /* AGI-LOWER-I-1: a bare lowercase-i AGi with no lineage name and no definition still FAILS */
+  var dir7 = path.join(tmp, 'bare-agi');
+  fs.mkdirSync(dir7, { recursive: true });
+  fs.writeFileSync(path.join(dir7, 'bare.md'), 'Our AGi runs everything.\n');
+  var r7 = runSweep(dir7);
+  ok(r7.status === 1 && r7.stderr.indexOf('Prohibited claim') !== -1, 'still catches a bare AGi with no definition');
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
